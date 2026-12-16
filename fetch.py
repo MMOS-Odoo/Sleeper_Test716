@@ -1,6 +1,6 @@
 import json, urllib.request, os, sys, time
 L = sys.argv[1] if len(sys.argv) > 1 else '1394092533163761664'
-D = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'raw')
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'raw'); os.makedirs(D, exist_ok=True)
 def get(path):
     with urllib.request.urlopen('https://api.sleeper.app/v1' + path, timeout=60) as r:
         return json.load(r)
