@@ -1,0 +1,210 @@
+import json, os, collections, datetime
+B = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(B, 'raw')
+ld = lambda n: json.load(open(os.path.join(R, n)))
+lg, users, rosters, bracket, state = ld('league.json'), ld('users.json'), ld('rosters.json'), ld('winners_bracket.json'), ld('state.json')
+players = ld('players.json'); picks = ld('draft_picks.json')
+uid = {u['user_id']: u for u in users}
+last = lg['settings'].get('last_scored_leg') or 0
+reg_end = lg['settings']['playoff_week_start'] - 1
+teams = {}
+for r in rosters:
+    u = uid.get(r['owner_id'], {}); s = r['settings']
+    teams[r['roster_id']] = dict(id=r['roster_id'], name=(u.get('metadata') or {}).get('team_name') or u.get('display_name') or f"Team {r['roster_id']}",
+        manager=u.get('display_name', ''), w=s['wins'], l=s['losses'], t=s.get('ties', 0),
+        pf=s['fpts'] + s.get('fpts_decimal', 0) / 100, pa=s.get('fpts_against', 0) + s.get('fpts_against_decimal', 0) / 100,
+        maxpf=s.get('ppts', 0) + s.get('ppts_decimal', 0) / 100, moves=0, trades=0, faab=s.get('waiver_budget_used', 0),
+        streak=(r.get('metadata') or {}).get('streak', ''))
+pinfo = {}
+def P(pid):
+    if pid not in pinfo:
+        p = players.get(pid) or {}
+        nm = p.get('full_name') or ((p.get('first_name', '') + ' ' + p.get('last_name', '')).strip()) or (pid if not pid.isdigit() else 'Unknown')
+        if p.get('position') == 'DEF': nm = f"{p.get('team', pid)} D/ST"
+        pinfo[pid] = dict(n=nm, p=p.get('position') or '', t=p.get('team') or 'FA')
+    return pid
+weeks, games = [], []
+# per player per roster per week
+starter_pts = collections.defaultdict(float)   # (rid,pid,week)->pts as starter
+any_pts = collections.defaultdict(float)       # (pid, week) -> pts on a league roster
+roster_pts = collections.defaultdict(float)    # (rid,pid,week)-> pts while rostered (bench incl)
+pos_pts = collections.defaultdict(lambda: collections.defaultdict(float))
+bench_pts = collections.defaultdict(float)
+for w in range(1, last + 1):
+    m = ld(f'matchups_{w}.json'); sc = {x['roster_id']: round(x.get('points') or 0, 2) for x in m}
+    weeks.append(dict(week=w, scores=sc))
+    by = collections.defaultdict(list)
+    for x in m:
+        by[x['matchup_id']].append(x)
+        st = [s for s in x.get('starters') or []]
+        for i, pid in enumerate(st):
+            if pid == '0': continue
+            pts = (x.get('starters_points') or [0] * len(st))[i] or 0
+            starter_pts[(x['roster_id'], pid, w)] += pts
+            pos_pts[x['roster_id']][(players.get(pid) or {}).get('position', 'DEF' if not pid.isdigit() else '?')] += pts
+        for pid, pts in (x.get('players_points') or {}).items():
+            roster_pts[(x['roster_id'], pid, w)] += pts; any_pts[(pid, w)] += pts
+            if pid not in st: bench_pts[x['roster_id']] += pts
+    for mid, pair in by.items():
+        if mid is None or len(pair) != 2: continue
+        a, b = pair
+        games.append(dict(week=w, a=a['roster_id'], b=b['roster_id'], pa=round(a['points'], 2), pb=round(b['points'], 2), playoff=w > reg_end))
+reg_games = [g for g in games if not g['playoff']]
+# all-play
+for t in teams.values(): t.update(apw=0, apl=0, xw=0.0, hi=0, lo=0)
+for wk in weeks:
+    if wk['week'] > reg_end: continue
+    sc = wk['scores']; n = len(sc) - 1
+    ranked = sorted(sc.values(), reverse=True)
+    for rid, s in sc.items():
+        beat = sum(1 for o, v in sc.items() if o != rid and s > v); lost = sum(1 for o, v in sc.items() if o != rid and s < v)
+        teams[rid]['apw'] += beat; teams[rid]['apl'] += lost; teams[rid]['xw'] += beat / n
+        if s == ranked[0]: teams[rid]['hi'] += 1
+        if s == ranked[-1]: teams[rid]['lo'] += 1
+for t in teams.values():
+    t['xw'] = round(t['xw'], 2); t['luck'] = round(t['w'] - t['xw'], 2)
+    t['eff'] = round(100 * t['pf'] / t['maxpf'], 1) if t['maxpf'] else None
+    t['bench'] = round(bench_pts[t['id']], 1); t['pf'] = round(t['pf'], 2); t['pa'] = round(t['pa'], 2); t['maxpf'] = round(t['maxpf'], 2)
+    t['pos'] = {k: round(v, 1) for k, v in pos_pts[t['id']].items()}
+# h2h
+h2h = collections.defaultdict(lambda: [0, 0])
+for g in reg_games:
+    if g['pa'] > g['pb']: h2h[f"{g['a']}-{g['b']}"][0] += 1; h2h[f"{g['b']}-{g['a']}"][1] += 1
+    elif g['pb'] > g['pa']: h2h[f"{g['b']}-{g['a']}"][0] += 1; h2h[f"{g['a']}-{g['b']}"][1] += 1
+# transactions
+tx_out = []
+def after(rid, pid, w0, until=None):
+    st = sum(v for (r, p, w), v in starter_pts.items() if r == rid and p == pid and w >= w0 and (until is None or w < until))
+    ro = sum(v for (r, p, w), v in roster_pts.items() if r == rid and p == pid and w >= w0 and (until is None or w < until))
+    return round(st, 1), round(ro, 1)
+alltx = []
+for w in range(1, 19):
+    for x in ld(f'tx_{w}.json'):
+        if x['status'] == 'complete': alltx.append(x)
+alltx.sort(key=lambda x: x['status_updated'])
+# when does a player leave a roster: next drop/trade-away of pid by rid
+def left_week(rid, pid, t0):
+    for y in alltx:
+        if y['status_updated'] > t0 and (y.get('drops') or {}).get(pid) == rid: return y['leg']
+    return None
+for x in alltx:
+    for rid in x['roster_ids']:
+        teams[rid]['moves'] += 1
+        if x['type'] == 'trade': teams[rid]['trades'] += 1
+    rec = dict(type=x['type'], week=x['leg'], ts=x['status_updated'], faab=(x.get('settings') or {}).get('waiver_bid'), sides=[])
+    for rid in x['roster_ids']:
+        adds = [P(p) for p, r in (x.get('adds') or {}).items() if r == rid]
+        drops = [P(p) for p, r in (x.get('drops') or {}).items() if r == rid]
+        got = []
+        for p in adds:
+            until = left_week(rid, p, x['status_updated'])
+            # adds in week w count from week w if processed before games? use leg (waivers process midweek of leg)
+            st, ro = after(rid, p, x['leg'], until)
+            got.append(dict(p=p, st=st, ro=ro))
+        rec['sides'].append(dict(r=rid, add=got, drop=drops, picks=[dict(season=d['season'], round=d['round'], orig=d['roster_id']) for d in x.get('draft_picks') or [] if d['owner_id'] == rid]))
+    tx_out.append(rec)
+# draft
+season_any = collections.defaultdict(float); season_st = collections.defaultdict(float)
+for (pid, w), v in any_pts.items():
+    if w <= reg_end: season_any[pid] += v
+draft = []
+for pk in picks:
+    pid = P(pk['player_id']); rid = pk['roster_id']
+    st = sum(v for (r, p, w), v in starter_pts.items() if r == rid and p == pid and w <= reg_end)
+    draft.append(dict(no=pk['pick_no'], rd=pk['round'], slot=pk['draft_slot'], r=rid, p=pid, pts=round(season_any[pid], 1), st=round(st, 1)))
+# positional rank among drafted by league points
+bypos = collections.defaultdict(list)
+for d in draft: bypos[pinfo[d['p']]['p']].append(d)
+for pos, lst in bypos.items():
+    for i, d in enumerate(sorted(lst, key=lambda d: -d['pts'])): d['prank'] = i + 1
+    for i, d in enumerate(sorted(lst, key=lambda d: d['no'])): d['adp'] = i + 1
+# top players overall (league roster points, reg season)
+top = sorted(season_any.items(), key=lambda kv: -kv[1])[:40]
+topp = [dict(p=P(pid), pts=round(v, 1)) for pid, v in top]
+# bracket
+br = [dict(m=b['m'], r=b['r'], t1=b.get('t1'), t2=b.get('t2'), w=b.get('w'), l=b.get('l'), p=b.get('p'), t1_from=b.get('t1_from'), t2_from=b.get('t2_from')) for b in bracket]
+
+# ---------------- fun analytics ----------------
+import statistics
+lineup = [p for p in lg['roster_positions'] if p != 'BN']
+FLEX = {'FLEX': {'RB','WR','TE'}, 'SUPER_FLEX': {'QB','RB','WR','TE'}, 'REC_FLEX': {'WR','TE'}, 'WRRB_FLEX': {'RB','WR'}}
+def ppos(pid):
+    p = players.get(pid) or {}
+    return p.get('position') or ('DEF' if not pid.isdigit() else '?')
+def optimal(pp):
+    avail = dict(pp); total = 0; used = []
+    for slot in sorted(lineup, key=lambda s: s in FLEX):
+        elig = FLEX.get(slot, {slot})
+        cands = [(v, pid) for pid, v in avail.items() if ppos(pid) in elig]
+        if not cands: continue
+        v, pid = max(cands); total += v; used.append(pid); del avail[pid]
+    return total, used
+opt_rows, blunders, perfs, duds = [], [], [], []
+for w in range(1, min(last, reg_end) + 1):
+    m = ld(f'matchups_{w}.json'); opp = {}
+    by = collections.defaultdict(list)
+    for x in m: by[x['matchup_id']].append(x)
+    for pair in by.values():
+        if len(pair) == 2: opp[pair[0]['roster_id']] = pair[1]; opp[pair[1]['roster_id']] = pair[0]
+    for x in m:
+        rid = x['roster_id']; pp = x.get('players_points') or {}; st = [p for p in (x.get('starters') or []) if p != '0']
+        o, used = optimal(pp); act = x.get('points') or 0; o_sc = (opp.get(rid) or {}).get('points') or 0
+        opt_rows.append(dict(w=w, r=rid, act=round(act, 2), opt=round(o, 2), opp=opp.get(rid, {}).get('roster_id'), opp_pts=round(o_sc, 2)))
+        # biggest single swap: benched player vs started player he could replace
+        sp = dict(zip(x.get('starters') or [], x.get('starters_points') or []))
+        best = None
+        for b in pp:
+            if b in st: continue
+            for i, s_pid in enumerate(x.get('starters') or []):
+                if s_pid == '0': continue
+                slot = lineup[i] if i < len(lineup) else None
+                if slot and ppos(b) in FLEX.get(slot, {slot}):
+                    gain = pp[b] - (sp.get(s_pid) or 0)
+                    if gain > 0 and (best is None or gain > best[0]): best = (gain, P(b), pp[b], P(s_pid), sp.get(s_pid) or 0)
+        if best: blunders.append(dict(w=w, r=rid, gain=round(best[0], 2), bench=best[1], bp=round(best[2], 2), start=best[3], sp=round(best[4], 2),
+                                     lost=act < o_sc, flip=act < o_sc and act + best[0] > o_sc))
+        for pid, v in pp.items():
+            perfs.append(dict(w=w, r=rid, p=P(pid), pts=round(v, 2), started=pid in st))
+        for s_pid, v in sp.items():
+            if s_pid != '0' and v is not None and v <= 2: duds.append(dict(w=w, r=rid, p=P(s_pid), pts=round(v, 2)))
+perfs.sort(key=lambda z: -z['pts'])
+blunders.sort(key=lambda z: -z['gain'])
+duds.sort(key=lambda z: z['pts'])
+# consistency
+for t in teams.values():
+    sc = [wk['scores'][t['id']] for wk in weeks if wk['week'] <= reg_end]
+    t['sd'] = round(statistics.pstdev(sc), 2); t['avg'] = round(sum(sc) / len(sc), 2)
+    t['close_w'] = sum(1 for g in reg_games if (g['a'] == t['id'] and 0 < g['pa'] - g['pb'] < 5) or (g['b'] == t['id'] and 0 < g['pb'] - g['pa'] < 5))
+    t['close_l'] = sum(1 for g in reg_games if (g['a'] == t['id'] and 0 < g['pb'] - g['pa'] < 5) or (g['b'] == t['id'] and 0 < g['pa'] - g['pb'] < 5))
+    rows = [o for o in opt_rows if o['r'] == t['id']]
+    t['self_l'] = sum(1 for o in rows if o['act'] < o['opp_pts'] < o['opt'])
+    t['opt_sum'] = round(sum(o['opt'] for o in rows), 2)
+# hot potato: distinct rosters per player across the season
+homes = collections.defaultdict(set)
+for w in range(1, last + 1):
+    for x in ld(f'matchups_{w}.json'):
+        for pid in x.get('players') or []: homes[pid].add(x['roster_id'])
+adds = collections.Counter(p for x in alltx for p in (x.get('adds') or {}))
+potato = sorted(((pid, len(r), adds[pid]) for pid, r in homes.items()), key=lambda z: (-z[1], -z[2]))[:10]
+potato = [dict(p=P(pid), homes=n, adds=a, rs=sorted(homes[pid])) for pid, n, a in potato]
+pairs = collections.Counter(tuple(sorted(x['roster_ids'])) for x in alltx if x['type'] == 'trade')
+nicks = []
+for r in rosters:
+    for k, v in (r.get('metadata') or {}).items():
+        if k.startswith('p_nick_') and v: nicks.append(dict(r=r['roster_id'], p=P(k[7:]), nick=v))
+tops = collections.defaultdict(lambda: collections.defaultdict(lambda: [0.0, 0]))
+for (r, p, w), v in starter_pts.items():
+    if w <= reg_end: tops[r][p][0] += v; tops[r][p][1] += 1
+tops = {r: [[P(p), round(v[0], 1), v[1]] for p, v in sorted(d.items(), key=lambda kv: -kv[1][0])[:6]] for r, d in tops.items()}
+fun = dict(tops=tops, opt=opt_rows, blunders=blunders[:25], perfs=perfs[:40], benched=[p for p in perfs if not p['started']][:15], duds=duds[:20],
+           potato=potato, pairs=[dict(ids=list(k), n=n) for k, n in pairs.most_common()], nicks=nicks)
+
+out = dict(league=dict(id=lg['league_id'], name=lg['name'], season=lg['season'], status=lg['status'], teams=lg['total_rosters'],
+            last_scored=last, reg_end=reg_end, playoff_teams=lg['settings'].get('playoff_teams'), rec=lg['scoring_settings'].get('rec'),
+            lineup=[p for p in lg['roster_positions'] if p != 'BN'], fetched=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')),
+           teams=list(teams.values()), weeks=weeks, games=games, h2h=dict(h2h), tx=tx_out, draft=draft, top=topp, bracket=br, players=pinfo, fun=fun)
+json.dump(out, open(os.path.join(B, 'site', 'data.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
+print('ok', len(json.dumps(out)) // 1024, 'KB')
+for t in sorted(teams.values(), key=lambda t: (-t['w'], -t['pf'])):
+    print(f"{t['name'][:24]:24} {t['w']}-{t['l']} pf {t['pf']} xw {t['xw']} luck {t['luck']:+} eff {t['eff']} moves {t['moves']} tr {t['trades']}")
+best = sorted((s for tx in tx_out if tx['type']!='trade' for s in tx['sides'] for a in s['add'] for s in [dict(a=a, r=s['r'])]), key=lambda z: -z['a']['st'])[:5]
+for b in best: print('pickup', teams[b['r']]['name'][:20], pinfo[b['a']['p']]['n'], b['a'])
