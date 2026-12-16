@@ -443,8 +443,9 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const f1=n=>(Math.round(n*10)/10).toFixed(1), f2=n=>Number(n).toFixed(2);
 const short=(s,n=24)=>s.length>n?s.slice(0,n-1)+'…':s;
 let D;
-try{ D=await (await fetch('data.json')).json(); }
+try{ D=await (await fetch('data.json',{cache:'no-cache'})).json(); }
 catch(e){ $('#hdr-meta').textContent='League data could not be loaded. Reload the page to try again.'; return; }
+D.losers=D.losers||[];D.bracket=D.bracket||[];
 const T=Object.fromEntries(D.teams.map(t=>[t.id,t])), PL=D.players, L=D.league, F=D.fun;
 const pn=id=>PL[id]?PL[id].n:id, pp=id=>PL[id]?PL[id].p:'', pt=id=>PL[id]?PL[id].t:'';
 const games=D.games, reg=games.filter(g=>!g.playoff), REG=L.reg_end;
@@ -947,7 +948,7 @@ function renderAll(){
   renderAwards();renderFight();renderSwap();renderChaos();renderRegrets();renderMonsters();renderDuds();renderPotato();renderNicks();
 }
 renderAll(); route();
-try{ const r=await fetch('img.json'); if(r.ok){ IMG=await r.json(); renderAll(); } }catch(e){ /* images are optional */ }
+try{ const r=await fetch('img.json',{cache:'no-cache'}); if(r.ok){ IMG=await r.json(); renderAll(); } }catch(e){ /* images are optional */ }
 })();
 </script>
 
