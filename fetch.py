@@ -9,6 +9,7 @@ lg = get(f'/league/{L}'); save('league.json', lg)
 save('users.json', get(f'/league/{L}/users'))
 save('rosters.json', get(f'/league/{L}/rosters'))
 save('winners_bracket.json', get(f'/league/{L}/winners_bracket'))
+save('losers_bracket.json', get(f'/league/{L}/losers_bracket'))
 for w in range(1, 19):
     save(f'matchups_{w}.json', get(f'/league/{L}/matchups/{w}'))
     save(f'tx_{w}.json', get(f'/league/{L}/transactions/{w}'))

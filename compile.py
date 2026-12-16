@@ -6,6 +6,11 @@ players = ld('players.json'); picks = ld('draft_picks.json')
 uid = {u['user_id']: u for u in users}
 last = lg['settings'].get('last_scored_leg') or 0
 reg_end = lg['settings']['playoff_week_start'] - 1
+cur = max(last, min(state.get('leg') or 0, 18)) if state.get('season') == lg['season'] else last
+try:
+    losers = ld('losers_bracket.json')
+except FileNotFoundError:
+    losers = []
 teams = {}
 for r in rosters:
     u = uid.get(r['owner_id'], {}); s = r['settings']
@@ -29,7 +34,7 @@ any_pts = collections.defaultdict(float)       # (pid, week) -> pts on a league 
 roster_pts = collections.defaultdict(float)    # (rid,pid,week)-> pts while rostered (bench incl)
 pos_pts = collections.defaultdict(lambda: collections.defaultdict(float))
 bench_pts = collections.defaultdict(float)
-for w in range(1, last + 1):
+for w in range(1, cur + 1):
     m = ld(f'matchups_{w}.json'); sc = {x['roster_id']: round(x.get('points') or 0, 2) for x in m}
     weeks.append(dict(week=w, scores=sc))
     by = collections.defaultdict(list)
@@ -40,10 +45,10 @@ for w in range(1, last + 1):
             if pid == '0': continue
             pts = (x.get('starters_points') or [0] * len(st))[i] or 0
             starter_pts[(x['roster_id'], pid, w)] += pts
-            pos_pts[x['roster_id']][(players.get(pid) or {}).get('position', 'DEF' if not pid.isdigit() else '?')] += pts
+            if w <= reg_end: pos_pts[x['roster_id']][(players.get(pid) or {}).get('position', 'DEF' if not pid.isdigit() else '?')] += pts
         for pid, pts in (x.get('players_points') or {}).items():
             roster_pts[(x['roster_id'], pid, w)] += pts; any_pts[(pid, w)] += pts
-            if pid not in st: bench_pts[x['roster_id']] += pts
+            if pid not in st and w <= reg_end: bench_pts[x['roster_id']] += pts
     for mid, pair in by.items():
         if mid is None or len(pair) != 2: continue
         a, b = pair
@@ -121,6 +126,7 @@ for pos, lst in bypos.items():
 top = sorted(season_any.items(), key=lambda kv: -kv[1])[:40]
 topp = [dict(p=P(pid), pts=round(v, 1)) for pid, v in top]
 # bracket
+lbr = [dict(m=b['m'], r=b['r'], t1=b.get('t1'), t2=b.get('t2'), w=b.get('w'), l=b.get('l'), p=b.get('p'), t1_from=b.get('t1_from'), t2_from=b.get('t2_from')) for b in losers]
 br = [dict(m=b['m'], r=b['r'], t1=b.get('t1'), t2=b.get('t2'), w=b.get('w'), l=b.get('l'), p=b.get('p'), t1_from=b.get('t1_from'), t2_from=b.get('t2_from')) for b in bracket]
 
 # ---------------- fun analytics ----------------
@@ -199,9 +205,9 @@ fun = dict(tops=tops, opt=opt_rows, blunders=blunders[:25], perfs=perfs[:40], be
            potato=potato, pairs=[dict(ids=list(k), n=n) for k, n in pairs.most_common()], nicks=nicks)
 
 out = dict(league=dict(id=lg['league_id'], name=lg['name'], season=lg['season'], status=lg['status'], teams=lg['total_rosters'],
-            last_scored=last, reg_end=reg_end, playoff_teams=lg['settings'].get('playoff_teams'), rec=lg['scoring_settings'].get('rec'),
+            last_scored=last, cur_week=cur, reg_end=reg_end, playoff_teams=lg['settings'].get('playoff_teams'), rec=lg['scoring_settings'].get('rec'),
             lineup=[p for p in lg['roster_positions'] if p != 'BN'], fetched=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')),
-           teams=list(teams.values()), weeks=weeks, games=games, h2h=dict(h2h), tx=tx_out, draft=draft, top=topp, bracket=br, players=pinfo, fun=fun)
+           teams=list(teams.values()), weeks=weeks, games=games, h2h=dict(h2h), tx=tx_out, draft=draft, top=topp, bracket=br, losers=lbr, players=pinfo, fun=fun)
 json.dump(out, open(os.path.join(B, 'site', 'data.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 print('ok', len(json.dumps(out)) // 1024, 'KB')
 for t in sorted(teams.values(), key=lambda t: (-t['w'], -t['pf'])):
