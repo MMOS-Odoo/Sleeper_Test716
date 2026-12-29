@@ -125,6 +125,11 @@ for pos, lst in bypos.items():
 # top players overall (league roster points, reg season)
 top = sorted(season_any.items(), key=lambda kv: -kv[1])[:40]
 topp = [dict(p=P(pid), pts=round(v, 1)) for pid, v in top]
+# regular-season starts per team: rid -> [[week, pid, pts], ...] (for the What-if page)
+starts = collections.defaultdict(list)
+for (rid, pid, w), v in sorted(starter_pts.items(), key=lambda kv: (kv[0][0], kv[0][2])):
+    if w <= reg_end: starts[rid].append([w, P(pid), round(v, 2)])
+starts = dict(starts)
 # bracket: Sleeper can lag in posting w/l after a round's week is final; infer from scores
 def fill_results(brk, low_wins):
     res = {}
@@ -227,7 +232,7 @@ fun = dict(tops=tops, opt=opt_rows, blunders=blunders[:25], perfs=perfs[:40], be
 out = dict(league=dict(id=lg['league_id'], name=lg['name'], season=lg['season'], status=lg['status'], teams=lg['total_rosters'],
             last_scored=last, cur_week=cur, reg_end=reg_end, playoff_teams=lg['settings'].get('playoff_teams'), rec=lg['scoring_settings'].get('rec'),
             lineup=[p for p in lg['roster_positions'] if p != 'BN'], fetched=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')),
-           teams=list(teams.values()), weeks=weeks, games=games, h2h=dict(h2h), tx=tx_out, draft=draft, top=topp, bracket=br, losers=lbr, players=pinfo, fun=fun)
+           teams=list(teams.values()), weeks=weeks, games=games, h2h=dict(h2h), tx=tx_out, draft=draft, top=topp, starts=starts, bracket=br, losers=lbr, players=pinfo, fun=fun)
 json.dump(out, open(os.path.join(B, 'site', 'data.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 print('ok', len(json.dumps(out)) // 1024, 'KB')
 for t in sorted(teams.values(), key=lambda t: (-t['w'], -t['pf'])):
