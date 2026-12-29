@@ -125,8 +125,28 @@ for pos, lst in bypos.items():
 # top players overall (league roster points, reg season)
 top = sorted(season_any.items(), key=lambda kv: -kv[1])[:40]
 topp = [dict(p=P(pid), pts=round(v, 1)) for pid, v in top]
-# bracket
-lbr = [dict(m=b['m'], r=b['r'], t1=b.get('t1'), t2=b.get('t2'), w=b.get('w'), l=b.get('l'), p=b.get('p'), t1_from=b.get('t1_from'), t2_from=b.get('t2_from')) for b in losers]
+# bracket: Sleeper can lag in posting w/l after a round's week is final; infer from scores
+def fill_results(brk, low_wins):
+    res = {}
+    for b in sorted(brk, key=lambda b: (b['r'], b['m'])):
+        for k in ('t1', 't2'):
+            f = b.get(k + '_from')
+            if not b.get(k) and f and res.get(f.get('w') or f.get('l')):
+                b[k] = res[f.get('w') or f.get('l')]['w' if f.get('w') else 'l']
+        wk = lg['settings']['playoff_week_start'] + b['r'] - 1
+        if not b.get('w') and b.get('t1') and b.get('t2') and wk <= last:
+            try:
+                pts = {m['roster_id']: m.get('points') or 0 for m in ld(f'matchups_{wk}.json')}
+            except FileNotFoundError:
+                pts = {}
+            a, c = pts.get(b['t1']), pts.get(b['t2'])
+            if a is not None and c is not None and a != c:
+                hi, lo = (b['t1'], b['t2']) if a > c else (b['t2'], b['t1'])
+                b['w'], b['l'] = (lo, hi) if low_wins else (hi, lo)
+        if b.get('w'): res[b['m']] = {'w': b['w'], 'l': b['l']}
+fill_results(bracket, False)
+fill_results(losers, True)
+lbr =[dict(m=b['m'], r=b['r'], t1=b.get('t1'), t2=b.get('t2'), w=b.get('w'), l=b.get('l'), p=b.get('p'), t1_from=b.get('t1_from'), t2_from=b.get('t2_from')) for b in losers]
 br = [dict(m=b['m'], r=b['r'], t1=b.get('t1'), t2=b.get('t2'), w=b.get('w'), l=b.get('l'), p=b.get('p'), t1_from=b.get('t1_from'), t2_from=b.get('t2_from')) for b in bracket]
 
 # ---------------- fun analytics ----------------
