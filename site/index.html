@@ -1183,7 +1183,7 @@ function dyInit(){
 }
 const dyOK=dyInit();
 function renderDySrc(){
-  $('#dy-src').innerHTML=`<b>${esc(DY.next)} rookie draft · ${DY.rounds} rounds · dynasty</b><span class="note">Trade values and rookie rankings: FantasyPros consensus via DynastyProcess open data, 1QB values${DY.values_date?`, updated ${esc(DY.values_date)}`:''}. Pick ownership: Sleeper, including traded picks. ${DY.champ_done?'':'Draft order is projected until the championship and 3rd-place games are final.'}</span>`;
+  $('#dy-src').innerHTML=`<b>${esc(DY.next)} rookie draft · ${DY.rounds} rounds · dynasty</b><span class="note">${(DY.rk_src||[]).length>1?`Rookie rankings: blend of ${DY.rk_src.map(s=>esc(s.name)).join(', ')}. Trade values`:'Trade values and rookie rankings'}: FantasyPros consensus via DynastyProcess open data, 1QB values${DY.values_date?`, updated ${esc(DY.values_date)}`:''}. Pick ownership: Sleeper, including traded picks. ${DY.champ_done?'':'Draft order is projected until the championship and 3rd-place games are final.'}</span>`;
 }
 function renderDyPicks(){
   const cur=dySeason===DY.next, ks=DY.picks.filter(k=>k.s===dySeason);
@@ -1204,11 +1204,14 @@ function renderDyRookies(){
     $('#dy-rk-wrap').hidden=true;$('#dy-rpos').hidden=true;return;}
   $('#dy-rk-wrap').hidden=false;$('#dy-rpos').hidden=false;
   const own=Object.fromEntries(DY.picks.filter(k=>k.s===DY.next).map(k=>[`${k.rd}.${k.slot}`,k]));
-  $('#dy-rk-lede').textContent=`Consensus ${DY.next} rookie rankings${DY.rk_date?` (as of ${DY.rk_date})`:''}. "Projected pick" is where each player would go if your league drafted straight down this list, and who currently owns that pick.`;
+  const src=DY.rk_src||[],blend=src.length>1,pre=rk.some(r=>r.col);
+  $('#dy-rk-lede').innerHTML=(blend?`Blended ${esc(DY.next)} rookie rankings: each player's average rank across ${src.length} public lists (${src.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a> ${esc(s.date)}, ${esc(s.format)}`).join('; ')}). A player missing from a list counts as just below that list's last spot. `
+      :`Consensus ${esc(DY.next)} rookie rankings${DY.rk_date?` (as of ${esc(DY.rk_date)})`:''}. `)+
+    `"Projected pick" is where each player would go if your league drafted straight down this list, and who currently owns that pick.${pre?' These are college players, so rankings will move with the NFL draft in late April, when NFL teams are added.':''}`;
   const rows=rk.map((r,i)=>({...r,i:i+1})).filter(r=>dyPos==='ALL'||pp(r.p)===dyPos);
-  $('#dy-rk').innerHTML=`<thead><tr><th>Rank</th><th class="l">Player</th><th>Pos</th><th>NFL team</th><th>Best–worst</th><th>Projected pick</th><th class="l">Pick owner</th></tr></thead><tbody>`+
+  $('#dy-rk').innerHTML=`<thead><tr><th>Rank</th><th class="l">Player</th><th>Pos</th><th class="l">${pre?'College':'NFL team'}</th>${blend?'<th>Avg rank</th><th>Lists</th>':''}<th>Best–worst</th><th>Projected pick</th><th class="l">Pick owner</th></tr></thead><tbody>`+
     rows.map(r=>{const rd=Math.ceil(r.i/NT),sl=(r.i-1)%NT+1,k=rd<=DY.rounds?own[`${rd}.${sl}`]:null;
-      return `<tr class="${k&&isMe(k.own)?'me':''}"><td>${r.i}</td><td class="l pl">${face(r.p)}<span>${esc(pn(r.p))}</span></td><td>${esc(pp(r.p))}</td><td>${esc(pt(r.p)==='FA'?'—':pt(r.p))}</td><td>${r.best&&r.best!=='NA'?`${esc(r.best)}–${esc(r.worst)}`:'—'}</td><td>${k?`${rd}.${String(sl).padStart(2,'0')}`:'Undrafted'}</td><td class="l">${k?teamLink(k.own):'—'}</td></tr>`;}).join('')+'</tbody>';
+      return `<tr class="${k&&isMe(k.own)?'me':''}"><td>${r.i}</td><td class="l pl">${face(r.p)}<span>${esc(pn(r.p))}</span></td><td>${esc(pp(r.p))}</td><td class="l">${esc(pre?(r.col||'—'):(pt(r.p)==='FA'?'—':pt(r.p)))}</td>${blend?`<td>${f1(r.ecr)}</td><td>${r.lists} of ${src.length}</td>`:''}<td>${r.best&&r.best!=='NA'?`${esc(r.best)}–${esc(r.worst)}`:'—'}</td><td>${k?`${rd}.${String(sl).padStart(2,'0')}`:'Undrafted'}</td><td class="l">${k?teamLink(k.own):'—'}</td></tr>`;}).join('')+'</tbody>';
 }
 function renderDyPval(){
   const seasons=[...new Set(DY.picks.map(k=>k.s))].sort();

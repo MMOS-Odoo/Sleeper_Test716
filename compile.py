@@ -306,7 +306,26 @@ if rk_class == nxt:
         if pid: P(pid)
         else: pid = f"fp{x['id']}"; pinfo[pid] = dict(n=x['player'], p=x['pos'], t=x.get('team') if x.get('team') not in (None, '', 'NA') else 'FA')
         rookies.append(dict(p=pid, ecr=float(x['ecr']), best=x.get('best'), worst=x.get('worst'), sd=x.get('sd')))
-dyn = dict(next=nxt, rounds=RR, order=order, picks=picks, tval=tval, rookies=rookies, rk_class=rk_class,
+rk_src = [dict(name='FantasyPros consensus via DynastyProcess', url='https://github.com/dynastyprocess/data', date=(rk_rows[0].get('scrape_date') if rk_rows else None), format='1QB')] if rookies else []
+# until the feed covers the next class, blend the hand-maintained lists in rookies_<next>.json
+man_path = os.path.join(B, f'rookies_{nxt}.json')
+if not rookies and os.path.exists(man_path):
+    man = json.load(open(man_path))
+    agg = {}
+    for si, src in enumerate(man['sources']):
+        for i, (nm, pos, col) in enumerate(src['ranks']):
+            a = agg.setdefault((norm(nm), pos), dict(n=nm, pos=pos, col=col, r={}, newest=''))
+            a['r'][si] = i + 1
+            if src['date'] >= a['newest']: a['col'], a['newest'] = col, src['date']  # newest list wins on transfers
+    for a in agg.values():
+        full = [a['r'].get(si, len(s['ranks']) + 5) for si, s in enumerate(man['sources'])]
+        a['avg'] = sum(full) / len(full)
+    for i, a in enumerate(sorted(agg.values(), key=lambda a: (a['avg'], -len(a['r'])))):
+        pid = f"rk{i}"; pinfo[pid] = dict(n=a['n'], p=a['pos'], t='FA')
+        rookies.append(dict(p=pid, ecr=round(a['avg'], 1), best=str(min(a['r'].values())), worst=str(max(a['r'].values())), lists=len(a['r']), col=a['col']))
+    rk_class = man['class']
+    rk_src = [dict(name=s['name'], url=s['url'], date=s['date'], format=s['format']) for s in man['sources']]
+dyn = dict(next=nxt, rounds=RR, order=order, picks=picks, tval=tval, rookies=rookies, rk_class=rk_class, rk_src=rk_src, nsrc=len(rk_src),
            values_date=(vals[0].get('scrape_date') if vals else None), rk_date=(rk_rows[0].get('scrape_date') if rk_rows else None),
            champ_done=all(o['sure'] for o in order))
 print('dynasty: picks', len(picks), 'traded', sum(1 for k in picks if k['own'] != k['orig']), 'values matched', len(pv), 'rookie class', rk_class, 'shown', len(rookies))
