@@ -1,42 +1,437 @@
 {
-  "class": "2027",
-  "about": "Hand-maintained 2027 rookie rankings used until the DynastyProcess/FantasyPros feed covers the 2027 class. compile.py blends these lists into one consensus (average rank; a player missing from a list counts as that list's length + 5). To update: replace a source's ranks/date, or add a source.",
-  "sources": [
-    {"name": "FirstBallot", "url": "https://www.firstballotff.com/dynasty-index/2027", "date": "2026-12-24", "format": "1QB",
-     "ranks": [
-      ["Jeremiah Smith","WR","Ohio State"],["Drew Mestemaker","QB","Oklahoma State"],["CJ Carr","QB","Notre Dame"],["Charlie Becker","WR","Indiana"],["Darian Mensah","QB","Miami"],
-      ["Austin Simmons","QB","Missouri"],["Jackson Harris","WR","LSU"],["Nick Marsh","WR","Indiana"],["Reed Harris","WR","Arizona State"],["Jadan Baugh","RB","Florida"],
-      ["Arch Manning","QB","Texas"],["Jamari Johnson","TE","Oregon"],["LJ Martin","RB","BYU"],["KJ Duff","WR","Rutgers"],["Trey'Dez Green","TE","LSU"],
-      ["Nate Frazier","RB","Georgia"],["Ryan Coleman-Williams","WR","Alabama"],["Cam Coleman","WR","Texas"],["Collin Dixon","WR","Illinois"],["Jordan Faison","WR","Notre Dame"],
-      ["Justin Bowick","WR","Oklahoma State"],["Luke Reynolds","TE","Virginia Tech"],["Dylan Riley","RB","Boise State"],["Braden Pegan","WR","Utah"],["Gunner Stockton","QB","Georgia"],
-      ["Willie Rodriguez","TE","Kentucky"],["Amare Thomas","WR","Houston"],["Jordan Shipp","WR","North Carolina"],["Wayshawn Parker","RB","Utah"],["Duce Robinson","WR","Florida State"],
-      ["Carlos Hernandez","WR","Wake Forest"],["Cole Tabb","RB","Cincinnati"],["Patrick Overmyer","TE","Houston"],["Ryan Wingo","WR","Texas"],["Jelani Thurman","TE","North Carolina"],
-      ["Kari Ashley","TE","TCU"],["DJ Vonnahme","TE","Iowa"],["Trinidad Chambliss","QB","Ole Miss"],["Dorian Thomas","TE","Cal"],["Wyatt Young","WR","Oklahoma State"],
-      ["Rocky Beers","TE","Oklahoma"],["Braylon Staley","WR","Tennessee"],["Anthony Evans III","WR","Mississippi State"],["Conner Weigman","QB","Houston"],["J'Koby Williams","RB","Texas Tech"],
-      ["Cam Cook","RB","West Virginia"],["Josh Derry","WR","UCF"],["Andrew Rappleyea","TE","Penn State"],["Justice Haynes","RB","Georgia Tech"],["Joseph Williams","WR","Colorado"]
-     ]},
-    {"name": "GridironExperts", "url": "https://gridironexperts.com/dynasty-rookie-rankings/", "date": "2026-12-22", "format": "1QB PPR",
-     "ranks": [
-      ["Jeremiah Smith","WR","Ohio State"],["Charlie Becker","WR","Indiana"],["Jadan Baugh","RB","Florida"],["Nick Marsh","WR","Indiana"],["Cam Coleman","WR","Texas"],
-      ["Drew Mestemaker","QB","Oklahoma State"],["Jackson Harris","WR","LSU"],["Ahmad Hardy","RB","Missouri"],["Kewan Lacy","RB","Ole Miss"],["Jamari Johnson","TE","Oregon"],
-      ["Reed Harris","WR","Arizona State"],["Trey'Dez Green","TE","LSU"],["CJ Carr","QB","Notre Dame"],["Isaac Brown","RB","Louisville"],["Darian Mensah","QB","Miami"],
-      ["Ryan Coleman-Williams","WR","Alabama"],["KJ Duff","WR","Rutgers"],["LJ Martin","RB","BYU"],["Wayshawn Parker","RB","Utah"],["Austin Simmons","QB","Missouri"],
-      ["Nate Frazier","RB","Georgia"],["Luke Reynolds","TE","Virginia Tech"],["Amare Thomas","WR","Houston"],["Dylan Riley","RB","Boise State"],["Raleek Brown","RB","Texas"],
-      ["Deuce Alexander","WR","Ole Miss"],["Mario Craver","WR","Texas A&M"],["Wyatt Young","WR","Oklahoma State"],["Trinidad Chambliss","QB","Ole Miss"],["Arch Manning","QB","Texas"],
-      ["Dante Moore","QB","Oregon"],["LaNorris Sellers","QB","South Carolina"],["Brendan Sorsby","QB","Texas Tech"]
-     ]},
-    {"name": "Fanspeak", "url": "https://fanspeak.com/big-boards/2027-dynasty-rookie-rankings", "date": "2026-12-26", "format": "consensus board (not 1QB-specific)",
-     "ranks": [
-      ["Jeremiah Smith","WR","Ohio State"],["Arch Manning","QB","Texas"],["Dante Moore","QB","Oregon"],["Cam Coleman","WR","Texas"],["Charlie Becker","WR","Indiana"],
-      ["Jamari Johnson","TE","Oregon"],["Drew Mestemaker","QB","Oklahoma State"],["Nick Marsh","WR","Indiana"],["Julian Sayin","QB","Ohio State"],["Darian Mensah","QB","Miami"],
-      ["Kewan Lacy","RB","Ole Miss"],["Trey'Dez Green","TE","LSU"],["CJ Carr","QB","Notre Dame"],["Omarion Miller","WR","Arizona State"],["Jadan Baugh","RB","Florida"],
-      ["Ryan Wingo","WR","Texas"],["Ahmad Hardy","RB","Missouri"],["Ryan Coleman-Williams","WR","Alabama"],["Mario Craver","WR","Texas A&M"],["LaNorris Sellers","QB","South Carolina"],
-      ["Wyatt Young","WR","Oklahoma State"],["KJ Duff","WR","Rutgers"],["Nyck Harbor","WR","South Carolina"],["Bryant Wesco Jr.","WR","Clemson"],["Trinidad Chambliss","QB","Ole Miss"],
-      ["T.J. Moore","WR","Clemson"],["Terrance Carter Jr.","TE","Texas Tech"],["Nate Frazier","RB","Georgia"],["Jayden Maiava","QB","USC"],["Jackson Harris","WR","LSU"],
-      ["Peter Clarke","TE","Temple"],["Mark Fletcher Jr.","RB","Miami"],["Isaac Brown","RB","Louisville"],["Austin Simmons","QB","Missouri"],["Duce Robinson","WR","Florida State"],
-      ["LJ Martin","RB","BYU"],["Benjamin Brahmer","TE","Penn State"],["Brendan Sorsby","QB","Cincinnati"],["Justin Bowick","WR","Oklahoma State"],["Mike Matthews","WR","Tennessee"],
-      ["Reed Harris","WR","Arizona State"],["Deuce Alexander","WR","Ole Miss"],["Lawson Luckie","TE","Georgia"],["Ian Strong","WR","California"],["DJ Vonnahme","TE","Iowa"],
-      ["Drake Lindsey","QB","Minnesota"],["Hollywood Smothers","RB","Texas"],["Cooper Barkate","WR","Miami"],["Luke Reynolds","TE","Virginia Tech"],["Braden Pegan","WR","Utah"]
-     ]}
-  ]
+ "class": "2027",
+ "about": "Hand-maintained 2027 rookie rankings used until the DynastyProcess/FantasyPros feed covers the 2027 class. compile.py blends these lists into one consensus (average rank; a player missing from a list counts as that list's length + 5). To update: replace a source's ranks/date, or add a source. Only 1QB lists are used (the league starts one QB).",
+ "sources": [
+  {
+   "name": "FirstBallot",
+   "url": "https://www.firstballotff.com/dynasty-index/2027",
+   "date": "2026-12-24",
+   "format": "1QB",
+   "ranks": [
+    [
+     "Jeremiah Smith",
+     "WR",
+     "Ohio State"
+    ],
+    [
+     "Drew Mestemaker",
+     "QB",
+     "Oklahoma State"
+    ],
+    [
+     "CJ Carr",
+     "QB",
+     "Notre Dame"
+    ],
+    [
+     "Charlie Becker",
+     "WR",
+     "Indiana"
+    ],
+    [
+     "Darian Mensah",
+     "QB",
+     "Miami"
+    ],
+    [
+     "Austin Simmons",
+     "QB",
+     "Missouri"
+    ],
+    [
+     "Jackson Harris",
+     "WR",
+     "LSU"
+    ],
+    [
+     "Nick Marsh",
+     "WR",
+     "Indiana"
+    ],
+    [
+     "Reed Harris",
+     "WR",
+     "Arizona State"
+    ],
+    [
+     "Jadan Baugh",
+     "RB",
+     "Florida"
+    ],
+    [
+     "Arch Manning",
+     "QB",
+     "Texas"
+    ],
+    [
+     "Jamari Johnson",
+     "TE",
+     "Oregon"
+    ],
+    [
+     "LJ Martin",
+     "RB",
+     "BYU"
+    ],
+    [
+     "KJ Duff",
+     "WR",
+     "Rutgers"
+    ],
+    [
+     "Trey'Dez Green",
+     "TE",
+     "LSU"
+    ],
+    [
+     "Nate Frazier",
+     "RB",
+     "Georgia"
+    ],
+    [
+     "Ryan Coleman-Williams",
+     "WR",
+     "Alabama"
+    ],
+    [
+     "Cam Coleman",
+     "WR",
+     "Texas"
+    ],
+    [
+     "Collin Dixon",
+     "WR",
+     "Illinois"
+    ],
+    [
+     "Jordan Faison",
+     "WR",
+     "Notre Dame"
+    ],
+    [
+     "Justin Bowick",
+     "WR",
+     "Oklahoma State"
+    ],
+    [
+     "Luke Reynolds",
+     "TE",
+     "Virginia Tech"
+    ],
+    [
+     "Dylan Riley",
+     "RB",
+     "Boise State"
+    ],
+    [
+     "Braden Pegan",
+     "WR",
+     "Utah"
+    ],
+    [
+     "Gunner Stockton",
+     "QB",
+     "Georgia"
+    ],
+    [
+     "Willie Rodriguez",
+     "TE",
+     "Kentucky"
+    ],
+    [
+     "Amare Thomas",
+     "WR",
+     "Houston"
+    ],
+    [
+     "Jordan Shipp",
+     "WR",
+     "North Carolina"
+    ],
+    [
+     "Wayshawn Parker",
+     "RB",
+     "Utah"
+    ],
+    [
+     "Duce Robinson",
+     "WR",
+     "Florida State"
+    ],
+    [
+     "Carlos Hernandez",
+     "WR",
+     "Wake Forest"
+    ],
+    [
+     "Cole Tabb",
+     "RB",
+     "Cincinnati"
+    ],
+    [
+     "Patrick Overmyer",
+     "TE",
+     "Houston"
+    ],
+    [
+     "Ryan Wingo",
+     "WR",
+     "Texas"
+    ],
+    [
+     "Jelani Thurman",
+     "TE",
+     "North Carolina"
+    ],
+    [
+     "Kari Ashley",
+     "TE",
+     "TCU"
+    ],
+    [
+     "DJ Vonnahme",
+     "TE",
+     "Iowa"
+    ],
+    [
+     "Trinidad Chambliss",
+     "QB",
+     "Ole Miss"
+    ],
+    [
+     "Dorian Thomas",
+     "TE",
+     "Cal"
+    ],
+    [
+     "Wyatt Young",
+     "WR",
+     "Oklahoma State"
+    ],
+    [
+     "Rocky Beers",
+     "TE",
+     "Oklahoma"
+    ],
+    [
+     "Braylon Staley",
+     "WR",
+     "Tennessee"
+    ],
+    [
+     "Anthony Evans III",
+     "WR",
+     "Mississippi State"
+    ],
+    [
+     "Conner Weigman",
+     "QB",
+     "Houston"
+    ],
+    [
+     "J'Koby Williams",
+     "RB",
+     "Texas Tech"
+    ],
+    [
+     "Cam Cook",
+     "RB",
+     "West Virginia"
+    ],
+    [
+     "Josh Derry",
+     "WR",
+     "UCF"
+    ],
+    [
+     "Andrew Rappleyea",
+     "TE",
+     "Penn State"
+    ],
+    [
+     "Justice Haynes",
+     "RB",
+     "Georgia Tech"
+    ],
+    [
+     "Joseph Williams",
+     "WR",
+     "Colorado"
+    ]
+   ]
+  },
+  {
+   "name": "GridironExperts",
+   "url": "https://gridironexperts.com/dynasty-rookie-rankings/",
+   "date": "2026-12-22",
+   "format": "1QB PPR",
+   "ranks": [
+    [
+     "Jeremiah Smith",
+     "WR",
+     "Ohio State"
+    ],
+    [
+     "Charlie Becker",
+     "WR",
+     "Indiana"
+    ],
+    [
+     "Jadan Baugh",
+     "RB",
+     "Florida"
+    ],
+    [
+     "Nick Marsh",
+     "WR",
+     "Indiana"
+    ],
+    [
+     "Cam Coleman",
+     "WR",
+     "Texas"
+    ],
+    [
+     "Drew Mestemaker",
+     "QB",
+     "Oklahoma State"
+    ],
+    [
+     "Jackson Harris",
+     "WR",
+     "LSU"
+    ],
+    [
+     "Ahmad Hardy",
+     "RB",
+     "Missouri"
+    ],
+    [
+     "Kewan Lacy",
+     "RB",
+     "Ole Miss"
+    ],
+    [
+     "Jamari Johnson",
+     "TE",
+     "Oregon"
+    ],
+    [
+     "Reed Harris",
+     "WR",
+     "Arizona State"
+    ],
+    [
+     "Trey'Dez Green",
+     "TE",
+     "LSU"
+    ],
+    [
+     "CJ Carr",
+     "QB",
+     "Notre Dame"
+    ],
+    [
+     "Isaac Brown",
+     "RB",
+     "Louisville"
+    ],
+    [
+     "Darian Mensah",
+     "QB",
+     "Miami"
+    ],
+    [
+     "Ryan Coleman-Williams",
+     "WR",
+     "Alabama"
+    ],
+    [
+     "KJ Duff",
+     "WR",
+     "Rutgers"
+    ],
+    [
+     "LJ Martin",
+     "RB",
+     "BYU"
+    ],
+    [
+     "Wayshawn Parker",
+     "RB",
+     "Utah"
+    ],
+    [
+     "Austin Simmons",
+     "QB",
+     "Missouri"
+    ],
+    [
+     "Nate Frazier",
+     "RB",
+     "Georgia"
+    ],
+    [
+     "Luke Reynolds",
+     "TE",
+     "Virginia Tech"
+    ],
+    [
+     "Amare Thomas",
+     "WR",
+     "Houston"
+    ],
+    [
+     "Dylan Riley",
+     "RB",
+     "Boise State"
+    ],
+    [
+     "Raleek Brown",
+     "RB",
+     "Texas"
+    ],
+    [
+     "Deuce Alexander",
+     "WR",
+     "Ole Miss"
+    ],
+    [
+     "Mario Craver",
+     "WR",
+     "Texas A&M"
+    ],
+    [
+     "Wyatt Young",
+     "WR",
+     "Oklahoma State"
+    ],
+    [
+     "Trinidad Chambliss",
+     "QB",
+     "Ole Miss"
+    ],
+    [
+     "Arch Manning",
+     "QB",
+     "Texas"
+    ],
+    [
+     "Dante Moore",
+     "QB",
+     "Oregon"
+    ],
+    [
+     "LaNorris Sellers",
+     "QB",
+     "South Carolina"
+    ],
+    [
+     "Brendan Sorsby",
+     "QB",
+     "Texas Tech"
+    ]
+   ]
+  }
+ ]
 }
