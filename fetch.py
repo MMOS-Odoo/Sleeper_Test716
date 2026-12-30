@@ -18,31 +18,17 @@ save('state.json', get('/state/nfl'))
 p = os.path.join(D, 'players.json')
 if not os.path.exists(p) or time.time() - os.path.getmtime(p) > 86400:
     save('players.json', get('/players/nfl'))
-# ---- upcoming draft: public ADP (next season if published, else current) + league managers' Sleeper mocks
-nxt = str(int(lg['season']) + 1)
-def ffc(year):
-    req = urllib.request.Request(f'https://fantasyfootballcalculator.com/api/v1/adp/ppr?teams={lg["total_rosters"]}&year={year}', headers={'User-Agent': 'league-stats-page'})
+# ---- dynasty: traded rookie picks + DynastyProcess open data (FantasyPros consensus values / rookie rankings)
+save('traded_picks.json', get(f'/league/{L}/traded_picks'))
+import csv, io
+DP = 'https://raw.githubusercontent.com/dynastyprocess/data/master/files/'
+def dp(name, keep=lambda r: True):
     try:
-        with urllib.request.urlopen(req, timeout=60) as r: d = json.load(r)
-        return d if d.get('status') == 'Success' and d.get('players') else None
+        req = urllib.request.Request(DP + name, headers={'User-Agent': 'league-stats-page'})
+        with urllib.request.urlopen(req, timeout=60) as r: rows = list(csv.DictReader(io.StringIO(r.read().decode('utf-8'))))
+        save('dp_' + name.replace('.csv', '.json'), [x for x in rows if keep(x)])  # keep the last good file if the feed is down
     except Exception as e:
-        print('adp', year, 'unavailable:', e); return None
-adp = ffc(nxt)
-if adp: adp['year'] = nxt
-else:
-    adp = ffc(lg['season'])
-    if adp: adp['year'] = lg['season']
-if adp: save('adp.json', adp)  # keep the last good file if the feed is down
-mocks, seen = [], set()
-for u in json.load(open(os.path.join(D, 'users.json'))):
-    try: ds = get(f"/user/{u['user_id']}/drafts/nfl/{nxt}")
-    except Exception: ds = []
-    for d in ds:
-        if d['draft_id'] in seen or d.get('league_id') or d.get('status') not in ('complete', 'drafting'): continue
-        seen.add(d['draft_id'])
-        try: pk = get(f"/draft/{d['draft_id']}/picks")
-        except Exception: continue
-        mocks.append(dict(id=d['draft_id'], by=u['user_id'], teams=(d.get('settings') or {}).get('teams'), status=d['status'], start=d.get('start_time'),
-                          picks=[dict(no=x['pick_no'], p=x['player_id'], u=x.get('picked_by')) for x in pk]))
-save('mocks.json', mocks)
+        print('dynastyprocess', name, 'unavailable:', e)
+dp('values.csv')
+dp('db_fpecr_latest.csv', lambda r: r.get('page_type') == 'dynasty-rk')
 print('fetched')

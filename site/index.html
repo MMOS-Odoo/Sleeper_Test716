@@ -149,16 +149,19 @@ svg [data-tip]{cursor:default}
 .wi-slide label{font-size:13px;color:var(--muted)}
 .wi-slide output{font:700 22px var(--f-data);min-width:4.5ch;color:var(--accent)}
 #wi-table tr.flip td{background:var(--accent-soft)}
-.mk-src{margin-bottom:8px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 16px}
-.mk-src b{font:800 18px var(--f-display);text-transform:uppercase}
-.mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-.mk-pick .row{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:6px 0}
-.mk-pick .row .face{width:30px;height:30px;font-size:11px}
-.mk-pick h3{display:flex;justify-content:space-between;align-items:baseline}
-#mk-board .scroll{max-height:620px;overflow-y:auto}
-#mk-table thead th{position:sticky;top:0;z-index:1}
-#mk-table td.pl{display:flex;gap:10px;align-items:center}
-#mk-table td.pl .face{width:30px;height:30px;font-size:11px}
+.dy-src{margin-bottom:8px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 16px}
+.dy-src b{font:800 18px var(--f-display);text-transform:uppercase}
+#dy-grid td{white-space:normal}
+#dy-grid td.pk{text-align:left;min-width:120px}
+#dy-grid td.pk .team{font-weight:600}
+#dy-grid td.pk.tr{background:var(--accent-soft)}
+#dy-grid td.pk .via{display:block;font-size:12px;color:var(--muted)}
+#dy-rk td.pl,#dy-tv td.pl{display:flex;gap:10px;align-items:center}
+#dy-rk td.pl .face{width:30px;height:30px;font-size:11px}
+.dy-bar{display:flex;height:12px;border-radius:3px;overflow:hidden;background:var(--soft);min-width:160px}
+.dy-bar span{display:block;height:100%}
+.dy-tops{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:flex-start;font-size:13px}
+#dy-tv td.l,#dy-pv td.l{white-space:normal}
 #wi-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 .vs{font:800 22px var(--f-display);color:var(--muted)}
 .verdict{font:800 clamp(22px,3.4vw,30px)/1.1 var(--f-display);text-transform:uppercase;text-wrap:balance}
@@ -280,7 +283,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     <a href="#wi-player">Player what-if</a>
   </div>
   <div class="links" id="links-draft" hidden>
-    <a href="#mk-board">ADP board</a><a href="#mk-window">Your pick window</a><a href="#mk-move">Risers &amp; fallers</a>
+    <a href="#dy-picks">Pick ownership</a><a href="#dy-rookies">Rookie rankings</a><a href="#dy-pval">Pick values</a><a href="#dy-teams">Team value</a>
   </div>
   <div class="links" id="links-trophies" hidden>
     <a href="#tr-fame">Hall of fame</a><a href="#tr-shame">Hall of shame</a>
@@ -500,27 +503,26 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
  </div>
 
  <div class="view" id="v-draft" role="tabpanel" aria-labelledby="tab-draft" hidden>
-  <div class="panel mk-src" id="mk-src"></div>
-  <section id="mk-board">
-    <div class="sh"><h2>ADP board</h2>
-      <div class="controls"><input type="search" id="mk-q" placeholder="Search players or NFL teams" aria-label="Search players"><div class="seg" id="mk-pos" role="group" aria-label="Position"></div></div></div>
-    <p class="lede" id="mk-board-lede"></p>
-    <div class="scroll"><table id="mk-table"></table></div>
-    <p class="note" id="mk-count"></p>
+  <div class="panel dy-src" id="dy-src"></div>
+  <section id="dy-picks">
+    <div class="sh"><h2>Pick ownership</h2><div class="seg" id="dy-season" role="group" aria-label="Draft year"></div></div>
+    <p class="lede" id="dy-picks-lede"></p>
+    <div class="scroll"><table id="dy-grid"></table></div>
   </section>
-  <section id="mk-window">
-    <div class="sh"><h2>Your pick window</h2><div class="controls"><label for="mk-slot" class="note">Draft slot</label><select id="mk-slot"></select></div></div>
-    <p class="lede">Your pick in every round of a snake draft, and the best players who are usually still on the board when it comes up. The percentage is roughly how often that player is still available, based on how much his draft spot varies.</p>
-    <div class="mk-grid" id="mk-picks"></div>
+  <section id="dy-rookies">
+    <div class="sh"><h2>Rookie rankings</h2><div class="controls"><div class="seg" id="dy-rpos" role="group" aria-label="Position"></div></div></div>
+    <p class="lede" id="dy-rk-lede"></p>
+    <div class="scroll" id="dy-rk-wrap"><table id="dy-rk"></table></div>
   </section>
-  <section id="mk-move">
-    <h2>Risers &amp; fallers</h2>
-    <p class="lede" id="mk-move-lede"></p>
-    <div class="grid2">
-      <div class="panel"><h3>Going earlier than your league took them</h3><div class="list" id="mk-up"></div></div>
-      <div class="panel"><h3>Going later than your league took them</h3><div class="list" id="mk-down"></div></div>
-    </div>
-    <div class="panel" style="margin-top:16px"><h3>Top 100 ADP players nobody in the league drafted</h3><div class="list" id="mk-new"></div></div>
+  <section id="dy-pval">
+    <h2>Pick trade values</h2>
+    <p class="lede" id="dy-pval-lede"></p>
+    <div class="scroll"><table id="dy-pv"></table></div>
+  </section>
+  <section id="dy-teams">
+    <h2>Team dynasty value</h2>
+    <p class="lede">Each roster's total trade value: its players plus the rookie picks it owns. Value-weighted age counts a player's age in proportion to his value, so it shows how old a team's core is, not its bench.</p>
+    <div class="scroll"><table id="dy-tv"></table></div>
   </section>
  </div>
 
@@ -1165,59 +1167,65 @@ function renderWhatIf(){
   $('#wi-note').textContent=`${pn(pid)} scores ${f1(X)} in each of the ${x.n} regular-season weeks he started for ${tn(rid)}. Everything else (rest of the lineup, opponent scores) stays as it actually happened. Weeks he sat or was on another roster don't change. "Pts needed to win" is what he alone would have needed to flip that week.`;
 }
 
-/* ---------- next draft ---------- */
-const MK=D.mock, NT=L.teams;
-const pickLbl=n=>{const k=Math.round(n),r=Math.floor((k-1)/NT)+1;return `${r}.${String(k-(r-1)*NT).padStart(2,'0')}`;};
-const LD=Object.fromEntries((D.draft||[]).map(d=>[d.p,d]));
-let mkSort={k:'adp',dir:1},mkPos='ALL';
-function mkInit(){
-  if(!MK){$('#mk-src').innerHTML='<b>No draft data yet</b><span class="note">The public ADP feed could not be loaded. It will be tried again at the next daily refresh.</span>';return false;}
-  const m=MK.meta||{},fb=MK.year!==MK.next;
-  $('#mk-src').innerHTML=`<b>${esc(MK.year)} ADP · ${esc(m.type||'PPR')} · ${m.teams||NT} teams</b><span class="note">${fb?`${esc(MK.next)} ADP isn't published yet, so this shows ${esc(MK.year)} preseason ADP. It switches to ${esc(MK.next)} automatically once that's out. `:''}Source: Fantasy Football Calculator, ${(m.total_drafts||0).toLocaleString()} mock drafts${m.start_date?`, ${esc(m.start_date)} to ${esc(m.end_date)}`:''}. League mocks on Sleeper for ${esc(MK.next)}: ${MK.mocks}.</span>`;
-  $('#mk-board-lede').textContent=`Average draft position (ADP) is where a player is typically picked. "Pick" is that spot in a ${NT}-team snake draft (round.pick). Click a column heading to sort.`;
-  const poss=['ALL',...['QB','RB','WR','TE','K','DEF'].filter(p=>MK.rows.some(r=>pp(r.p)===p))];
-  $('#mk-pos').innerHTML=poss.map(p=>`<button aria-pressed="${p===mkPos}" data-p="${p}">${p==='ALL'?'All':p}</button>`).join('');
-  $$('#mk-pos button').forEach(b=>b.onclick=()=>{mkPos=b.dataset.p;$$('#mk-pos button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMkBoard();});
-  $('#mk-q').oninput=renderMkBoard;
-  const sl=$('#mk-slot');sl.innerHTML=Array.from({length:NT},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');sl.onchange=renderMkWindow;
-  const c={};MK.rows.slice().sort((a,b)=>a.adp-b.adp).forEach(r=>{const p=pp(r.p);c[p]=(c[p]||0)+1;r.pr=p+c[p];r.prn=c[p];});
+/* ---------- next draft (dynasty) ---------- */
+const DY=D.dyn, NT=L.teams;
+const num=n=>Math.round(n||0).toLocaleString();
+const ordS=n=>({1:'1st',2:'2nd',3:'3rd'})[n]||n+'th';
+let dySeason=DY?DY.next:null, dyPos='ALL';
+function dyInit(){
+  if(!DY) return false;
+  const seasons=[...new Set(DY.picks.map(k=>k.s))].sort();
+  $('#dy-season').innerHTML=seasons.map(s=>`<button aria-pressed="${s===dySeason}" data-s="${s}">${s}</button>`).join('');
+  $$('#dy-season button').forEach(b=>b.onclick=()=>{dySeason=b.dataset.s;$$('#dy-season button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderDyPicks();});
+  $('#dy-rpos').innerHTML=['ALL','QB','RB','WR','TE'].map(p=>`<button aria-pressed="${p===dyPos}" data-p="${p}">${p==='ALL'?'All':p}</button>`).join('');
+  $$('#dy-rpos button').forEach(b=>b.onclick=()=>{dyPos=b.dataset.p;$$('#dy-rpos button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderDyRookies();});
   return true;
 }
-function renderMkBoard(){
-  const q=$('#mk-q').value.trim().toLowerCase(),hasM=MK.mocks>0;
-  const cols=[['adp','ADP',r=>f1(r.adp)],['pick','Pick',r=>pickLbl(r.adp)],['name','Player',null,'l'],['pr','Pos rank',r=>esc(r.pr)],['team','NFL',r=>esc(pt(r.p))],['bye','Bye',r=>r.bye??'—'],
-    ['range','Range',r=>r.hi!=null?`${r.hi}–${r.lo}`:'—'],['ly','League 2026 pick',r=>LD[r.p]?`${LD[r.p].no} <span class="note">(${esc(tn(LD[r.p].r))})</span>`:'—']];
-  if(hasM) cols.push(['mk','League mock ADP',r=>MK.mock_adp[r.p]?`${f1(MK.mock_adp[r.p][0])} <span class="note">×${MK.mock_adp[r.p][1]}</span>`:'—']);
-  const keys={adp:r=>r.adp,pick:r=>r.adp,name:r=>pn(r.p),pr:r=>pp(r.p)+String(r.prn).padStart(3,'0'),team:r=>pt(r.p),bye:r=>r.bye??99,range:r=>r.hi??999,ly:r=>LD[r.p]?LD[r.p].no:9999,mk:r=>MK.mock_adp[r.p]?MK.mock_adp[r.p][0]:9999};
-  const key=keys[mkSort.k];
-  const rows=MK.rows.filter(r=>(mkPos==='ALL'||pp(r.p)===mkPos)&&(!q||pn(r.p).toLowerCase().includes(q)||pt(r.p).toLowerCase().includes(q)))
-    .sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*mkSort.dir||a.adp-b.adp;});
-  $('#mk-table').innerHTML=`<thead><tr>${cols.map(([k,h,,c])=>`<th class="sortable ${c||''} ${mkSort.k===k?'sorted':''}" data-k="${k}" tabindex="0">${h}</th>`).join('')}</tr></thead><tbody>`+
-    rows.map(r=>`<tr class="${LD[r.p]&&isMe(LD[r.p].r)?'me':''}">${cols.map(([k,,f,c])=>k==='name'?`<td class="l pl">${face(r.p)}<span>${esc(pn(r.p))}</span></td>`:`<td class="${c||''}">${f(r)}</td>`).join('')}</tr>`).join('')+'</tbody>';
-  $$('#mk-table th[data-k]').forEach(th=>{const go=()=>{const k=th.dataset.k;mkSort=mkSort.k===k?{k,dir:-mkSort.dir}:{k,dir:1};renderMkBoard();};th.onclick=go;th.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});
-  $('#mk-count').textContent=`${rows.length} of ${MK.rows.length} players.`;
+const dyOK=dyInit();
+function renderDySrc(){
+  $('#dy-src').innerHTML=`<b>${esc(DY.next)} rookie draft · ${DY.rounds} rounds · dynasty</b><span class="note">Trade values and rookie rankings: FantasyPros consensus via DynastyProcess open data, 1QB values${DY.values_date?`, updated ${esc(DY.values_date)}`:''}. Pick ownership: Sleeper, including traded picks. ${DY.champ_done?'':'Draft order is projected until the championship and 3rd-place games are final.'}</span>`;
 }
-function renderMkWindow(){
-  const s=+$('#mk-slot').value,R=(MK.meta&&MK.meta.rounds)||15;
-  const avail=(r,n)=>n<=(r.hi||1)?1:1-Phi((n-0.5-r.adp)/Math.max(r.sd||0,1.5));
-  let h='';
-  for(let rd=1;rd<=R;rd++){const n=(rd-1)*NT+(rd%2?s:NT+1-s);
-    const c=MK.rows.map(r=>({r,a:avail(r,n)})).filter(x=>x.a>=0.25).sort((a,b)=>a.r.adp-b.r.adp).slice(0,6);
-    h+=`<div class="panel mk-pick"><h3><span>Round ${rd}</span><span class="note">pick ${pickLbl(n)} · #${n} overall</span></h3><div class="list">${c.length?c.map(({r,a})=>`<div class="row">${face(r.p)}<span class="t">${esc(pn(r.p))} <span class="chip">${esc(r.pr)}</span></span><span class="v" data-tip="${esc(`ADP ${f1(r.adp)}`)}">${a>=1?100:Math.min(99,Math.round(a*100))}%</span></div>`).join(''):'<p class="note">Past the end of the ADP data.</p>'}</div></div>`;}
-  $('#mk-picks').innerHTML=h;
+function renderDyPicks(){
+  const cur=dySeason===DY.next, ks=DY.picks.filter(k=>k.s===dySeason);
+  const rows=cur?DY.order.map(o=>({r:o.r,slot:o.slot,why:o.why,sure:o.sure})):D.teams.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>({r:t.id}));
+  $('#dy-picks-lede').textContent=cur?`Projected order for the ${DY.next} rookie draft: teams that missed the playoffs pick first (worst record first), then playoff teams by where they finished, champion last. Assumes the same order every round (a linear draft, the usual setup for rookie drafts). Highlighted picks have been traded; "via" shows whose pick it originally was.`
+    :`${dySeason} picks by original team. The draft order isn't known yet, so there are no slot numbers. Highlighted picks have been traded.`;
+  let h=`<thead><tr>${cur?'<th>Slot</th>':''}<th class="l">Original team</th>${Array.from({length:DY.rounds},(_,i)=>`<th class="l">Round ${i+1}</th>`).join('')}</tr></thead><tbody>`;
+  rows.forEach(o=>{h+=`<tr class="${isMe(o.r)?'me':''}">${cur?`<td>${o.slot}</td>`:''}<td class="l">${teamLink(o.r)}${cur?`<span class="note" style="display:block">${esc(o.why)}</span>`:''}</td>`;
+    for(let rd=1;rd<=DY.rounds;rd++){const k=ks.find(k=>k.orig===o.r&&k.rd===rd);if(!k){h+='<td class="pk">—</td>';continue;}const tr=k.own!==k.orig;
+      h+=`<td class="pk ${tr?'tr':''}" data-tip="${esc(`${k.s} ${k.tier} · value ${num(k.v)}`)}">${cur?`<span class="num">${rd}.${String(k.slot).padStart(2,'0')}</span> `:''}${teamLink(k.own)}${tr?`<span class="via">via ${esc(tn(k.orig))}</span>`:''}</td>`;}
+    h+='</tr>';});
+  $('#dy-grid').innerHTML=h+'</tbody>';
 }
-function renderMkMove(){
-  const fb=MK.year!==MK.next;
-  $('#mk-move-lede').textContent=`Compares where players go in public ${MK.year} ADP with where your league actually drafted them in ${L.season}.${fb?` Until ${MK.next} ADP is out, this mostly shows where your league reached or found value compared with the public.`:''}`;
-  const by=Object.fromEntries(MK.rows.map(r=>[r.p,r]));
-  const both=(D.draft||[]).filter(d=>by[d.p]).map(d=>({d,r:by[d.p],diff:d.no-by[d.p].adp}));
-  const row=x=>`<div class="row hf">${face(x.r.p)}<span class="t">${esc(pn(x.r.p))} <span class="chip">${esc(x.r.pr)}</span></span><span class="v ${x.diff>0?'pos':'neg'}">${x.diff>0?'↑':'↓'} ${f1(Math.abs(x.diff))}</span><span class="d">ADP ${f1(x.r.adp)} (${pickLbl(x.r.adp)}) · league took him #${x.d.no} (${pickLbl(x.d.no)}), ${esc(tn(x.d.r))}</span></div>`;
-  $('#mk-up').innerHTML=both.filter(x=>x.diff>0).sort((a,b)=>b.diff-a.diff).slice(0,12).map(row).join('')||'<p class="note">None.</p>';
-  $('#mk-down').innerHTML=both.filter(x=>x.diff<0).sort((a,b)=>a.diff-b.diff).slice(0,12).map(row).join('')||'<p class="note">None.</p>';
-  $('#mk-new').innerHTML=MK.rows.filter(r=>r.adp<=100&&!LD[r.p]).sort((a,b)=>a.adp-b.adp).map(r=>`<div class="row hf">${face(r.p)}<span class="t">${esc(pn(r.p))} <span class="chip">${esc(r.pr)}</span></span><span class="v">ADP ${f1(r.adp)}</span><span class="d">${esc(pt(r.p))} · usually goes ${pickLbl(r.adp)}</span></div>`).join('')||'<p class="note">None. Your league drafted everyone in the top 100.</p>';
+function renderDyRookies(){
+  const rk=DY.rookies||[];
+  if(!rk.length){
+    $('#dy-rk-lede').textContent=DY.rk_class?`${DY.next} rookie rankings aren't published yet. The consensus feed still has the ${DY.rk_class} class${DY.rk_date?` (as of ${DY.rk_date})`:''}, who are already on NFL teams. This section fills in on its own once the ${DY.next} class is ranked, usually during the offseason. NFL teams and photos are added after the NFL draft in late April.`:`Rookie rankings couldn't be loaded. They'll be tried again at the next daily refresh.`;
+    $('#dy-rk-wrap').hidden=true;$('#dy-rpos').hidden=true;return;}
+  $('#dy-rk-wrap').hidden=false;$('#dy-rpos').hidden=false;
+  const own=Object.fromEntries(DY.picks.filter(k=>k.s===DY.next).map(k=>[`${k.rd}.${k.slot}`,k]));
+  $('#dy-rk-lede').textContent=`Consensus ${DY.next} rookie rankings${DY.rk_date?` (as of ${DY.rk_date})`:''}. "Projected pick" is where each player would go if your league drafted straight down this list, and who currently owns that pick.`;
+  const rows=rk.map((r,i)=>({...r,i:i+1})).filter(r=>dyPos==='ALL'||pp(r.p)===dyPos);
+  $('#dy-rk').innerHTML=`<thead><tr><th>Rank</th><th class="l">Player</th><th>Pos</th><th>NFL team</th><th>Best–worst</th><th>Projected pick</th><th class="l">Pick owner</th></tr></thead><tbody>`+
+    rows.map(r=>{const rd=Math.ceil(r.i/NT),sl=(r.i-1)%NT+1,k=rd<=DY.rounds?own[`${rd}.${sl}`]:null;
+      return `<tr class="${k&&isMe(k.own)?'me':''}"><td>${r.i}</td><td class="l pl">${face(r.p)}<span>${esc(pn(r.p))}</span></td><td>${esc(pp(r.p))}</td><td>${esc(pt(r.p)==='FA'?'—':pt(r.p))}</td><td>${r.best&&r.best!=='NA'?`${esc(r.best)}–${esc(r.worst)}`:'—'}</td><td>${k?`${rd}.${String(sl).padStart(2,'0')}`:'Undrafted'}</td><td class="l">${k?teamLink(k.own):'—'}</td></tr>`;}).join('')+'</tbody>';
 }
-const mkOK=mkInit();
-function renderMock(){ if(mkOK){renderMkBoard();renderMkWindow();renderMkMove();} }
+function renderDyPval(){
+  const seasons=[...new Set(DY.picks.map(k=>k.s))].sort();
+  const tiers=['Early','Mid','Late'].map(t=>{const k=DY.picks.find(k=>k.s===DY.next&&k.rd===1&&k.tier===`${t} 1st`);return k?`${t} 1st ${num(k.v)}`:null;}).filter(Boolean).join(' · ');
+  $('#dy-pval-lede').textContent=`Every team's rookie picks with their dynasty trade value. ${DY.next} picks are valued by projected slot (early, mid or late); later years use a flat value per round. For reference, ${DY.next} ${tiers}.${seasons.length>2?` ${seasons[seasons.length-1]} picks use ${seasons[1]} values, the furthest year the feed covers.`:''}`;
+  const by=D.teams.map(t=>{const ks=DY.picks.filter(k=>k.own===t.id).sort((a,b)=>a.s.localeCompare(b.s)||a.rd-b.rd||(a.slot||0)-(b.slot||0));return {t,ks,tot:ks.reduce((a,k)=>a+k.v,0)};}).sort((a,b)=>b.tot-a.tot);
+  $('#dy-pv').innerHTML=`<thead><tr><th class="l">Team</th>${seasons.map(s=>`<th class="l">${s} picks</th>`).join('')}<th>Total value</th></tr></thead><tbody>`+
+    by.map(({t,ks,tot})=>`<tr class="${isMe(t.id)?'me':''}"><td class="l">${teamLink(t.id)}</td>${seasons.map(s=>{const x=ks.filter(k=>k.s===s);return `<td class="l">${x.length?x.map(k=>`<span class="chip ${k.own!==k.orig?'hot':''}" data-tip="${esc(`${k.s} ${k.tier}${k.own!==k.orig?` via ${tn(k.orig)}`:''} · value ${num(k.v)}`)}">${k.slot?`${k.rd}.${String(k.slot).padStart(2,'0')}`:ordS(k.rd)}</span>`).join(' '):'<span class="note">none</span>'}</td>`;}).join('')}<td><b>${num(tot)}</b></td></tr>`).join('')+'</tbody>';
+}
+function renderDyTeams(){
+  const rows=D.teams.map(t=>({t,v:DY.tval[t.id]||{pv:0,kv:0,top:[]}})).sort((a,b)=>(b.v.pv+b.v.kv)-(a.v.pv+a.v.kv));
+  const max=Math.max(...rows.map(r=>r.v.pv+r.v.kv))||1;
+  $('#dy-tv').innerHTML=`<thead><tr><th>#</th><th class="l">Team</th><th class="l">Value</th><th>Players</th><th>Picks</th><th>Total</th><th>Avg age</th><th>Value-weighted age</th><th class="l">Top assets</th></tr></thead><tbody>`+
+    rows.map(({t,v},i)=>`<tr class="${isMe(t.id)?'me':''}"><td>${i+1}</td><td class="l">${teamLink(t.id)}</td><td class="l"><div class="dy-bar" data-tip="${esc(`Players ${num(v.pv)} + picks ${num(v.kv)}`)}"><span style="width:${100*v.pv/max}%;background:var(--accent)"></span><span style="width:${100*v.kv/max}%;background:var(--bar)"></span></div></td><td>${num(v.pv)}</td><td>${num(v.kv)}</td><td><b>${num(v.pv+v.kv)}</b></td><td>${v.age!=null?f1(v.age):'—'}</td><td>${v.wage!=null?f1(v.wage):'—'}</td><td class="l"><div class="dy-tops">${v.top.map(([p,x])=>`<span data-pid="${esc(p)}" data-tip="${esc(`${pn(p)} · value ${num(x)}`)}">${esc(pn(p))}</span>`).join('')}</div></td></tr>`).join('')+'</tbody>'+
+    `<caption class="note" style="caption-side:bottom;text-align:left;padding:8px 10px"><span class="sw" style="background:var(--accent)"></span>Players <span class="sw" style="background:var(--bar);margin-left:10px"></span>Picks</caption>`;
+}
+function renderMock(){ if(dyOK){renderDySrc();renderDyPicks();renderDyRookies();renderDyPval();renderDyTeams();} else $('#dy-src').innerHTML='<b>No dynasty data yet</b><span class="note">It will be loaded at the next daily refresh.</span>'; }
 
 function renderAll(){
   renderTiles();renderStand();renderRace();renderLuck();renderWeekly();renderLineups();renderH2H();renderMoves();renderTrades();renderDraft();renderPlayoffs();

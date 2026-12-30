@@ -229,7 +229,7 @@ tops = {r: [[P(p), round(v[0], 1), v[1]] for p, v in sorted(d.items(), key=lambd
 fun = dict(tops=tops, opt=opt_rows, blunders=blunders[:25], perfs=perfs[:40], benched=[p for p in perfs if not p['started']][:15], duds=duds[:20],
            potato=potato, pairs=[dict(ids=list(k), n=n) for k, n in pairs.most_common()], nicks=nicks)
 
-# ---------------- upcoming draft (public ADP + league mocks) ----------------
+# ---------------- dynasty: rookie draft picks, values, rookie rankings ----------------
 import re, unicodedata
 def norm(n):
     n = unicodedata.normalize('NFKD', n).encode('ascii', 'ignore').decode().lower()
@@ -241,32 +241,80 @@ for pid, pl in players.items():
     nm = pl.get('full_name') or f"{pl.get('first_name', '')} {pl.get('last_name', '')}"
     k = (norm(nm), pl['position'])
     if k not in idx or (pl.get('team') and not players[idx[k]].get('team')): idx[k] = pid
-mock = None
-try: adp = ld('adp.json')
-except FileNotFoundError: adp = None
-if adp:
-    rows = []
-    for x in adp['players']:
-        pos = {'PK': 'K'}.get(x['position'], x['position'])
-        if pos == 'DEF': pid = x['team']
-        else: pid = idx.get((norm(x['name']), pos))
+def ldx(n, default=None):
+    try: return ld(n)
+    except FileNotFoundError: return default
+nxt = str(int(lg['season']) + 1); NT = lg['total_rosters']; RR = lg['settings'].get('draft_rounds') or 4
+# projected rookie draft order: non-playoff teams worst-first by regular-season standing, then playoff teams by final place (champion last)
+stand = [t['id'] for t in sorted(teams.values(), key=lambda t: (-t['w'], -t['pf']))]
+npo = lg['settings'].get('playoff_teams') or 6
+place, decided = {}, {}
+for b in br:
+    if b.get('p') and b.get('t1') and b.get('t2'):
+        if b.get('w'): hi, lo, ok = b['w'], b['l'], True
+        else: hi, lo = sorted([b['t1'], b['t2']], key=stand.index); ok = False  # undecided: better seed assumed
+        place[hi], place[lo] = b['p'], b['p'] + 1; decided[hi] = decided[lo] = ok
+order = [dict(slot=i + 1, r=rid, why=f"#{stand.index(rid) + 1} in regular season, missed playoffs", sure=True) for i, rid in enumerate(reversed(stand[npo:]))]
+po = sorted(stand[:npo], key=lambda r: -place.get(r, npo))
+ordn = {1: 'champion', 2: 'runner-up', 3: '3rd place', 4: '4th place', 5: '5th place', 6: '6th place'}
+order += [dict(slot=len(order) + i + 1, r=rid, why=('' if decided.get(rid) else 'projected ') + ordn.get(place.get(rid), 'playoffs'), sure=bool(decided.get(rid))) for i, rid in enumerate(po)]
+slot_of = {o['r']: o['slot'] for o in order}
+# pick values (1QB) from DynastyProcess
+vals = ldx('dp_values.json', [])
+pval = {v['player']: float(v['value_1qb']) for v in vals if v.get('pos') == 'PICK' and v.get('value_1qb') not in (None, '', 'NA')}
+ordw = {1: '1st', 2: '2nd', 3: '3rd', 4: '4th', 5: '5th'}
+def pick_value(season, rnd, slot):
+    if season == nxt and slot:
+        tier = 'Early' if slot <= round(NT * 0.3) else 'Mid' if slot <= round(NT * 0.7) else 'Late'
+        return pval.get(f'{season} {tier} {ordw[rnd]}'), f'{tier} {ordw[rnd]}'
+    for s in (season, str(int(nxt) + 1)):  # years past the feed's horizon use its furthest year
+        if f'{s} {ordw[rnd]}' in pval: return pval[f'{s} {ordw[rnd]}'], ordw[rnd]
+    return None, ordw[rnd]
+traded = {(x['season'], x['round'], x['roster_id']): x['owner_id'] for x in ldx('traded_picks.json', [])}
+seasons = sorted({nxt} | {s for (s, _, _) in traded if s >= nxt})
+picks = []
+for s in seasons:
+    for rnd in range(1, RR + 1):
+        for rid in teams:
+            slot = slot_of.get(rid) if s == nxt else None
+            v, tier = pick_value(s, rnd, slot)
+            picks.append(dict(s=s, rd=rnd, slot=slot, orig=rid, own=traded.get((s, rnd, rid), rid), v=round(v) if v else 0, tier=tier))
+# team dynasty value
+pv = {}
+for v in vals:
+    if v.get('pos') in ('QB', 'RB', 'WR', 'TE') and v.get('value_1qb') not in (None, '', 'NA'):
+        pid = idx.get((norm(v['player']), v['pos']))
+        if pid: pv[pid] = float(v['value_1qb'])
+tval = {}
+for r in rosters:
+    ps = [p for p in (r.get('players') or []) if (players.get(p) or {}).get('position') in ('QB', 'RB', 'WR', 'TE')]
+    ages = [(players[p].get('age'), pv.get(p, 0)) for p in ps if players[p].get('age')]
+    wsum = sum(w for _, w in ages)
+    top = sorted(ps, key=lambda p: -pv.get(p, 0))[:3]
+    tval[r['roster_id']] = dict(pv=round(sum(pv.get(p, 0) for p in ps)), kv=sum(k['v'] for k in picks if k['own'] == r['roster_id']),
+        age=round(sum(a for a, _ in ages) / len(ages), 1) if ages else None, wage=round(sum(a * w for a, w in ages) / wsum, 1) if wsum else None,
+        top=[[P(p), round(pv.get(p, 0))] for p in top if pv.get(p)])
+# rookie rankings (FantasyPros consensus via DynastyProcess); only shown once they cover the next class
+rk_rows = sorted(ldx('dp_db_fpecr_latest.json', []), key=lambda x: float(x['ecr']))
+dy = {v['fp_id']: v['draft_year'] for v in vals if v.get('fp_id') and v.get('draft_year') not in (None, '', 'NA')}
+cls = collections.Counter(dy[x['id']] for x in rk_rows if x.get('id') in dy)
+rk_class = cls.most_common(1)[0][0] if cls else (nxt if rk_rows else None)
+rookies = []
+if rk_class == nxt:
+    for x in rk_rows:
+        pid = idx.get((norm(x['player']), x['pos']))
         if pid: P(pid)
-        else:
-            pid = f"ffc{x['player_id']}"; pinfo[pid] = dict(n=x['name'], p=pos, t=x.get('team') or 'FA')
-        rows.append(dict(p=pid, adp=x['adp'], hi=x.get('high'), lo=x.get('low'), sd=x.get('stdev'), bye=x.get('bye'), n=x.get('times_drafted')))
-    try: mk = ld('mocks.json')
-    except FileNotFoundError: mk = []
-    ma = collections.defaultdict(list)
-    for m in mk:
-        for pk in m['picks']: ma[P(pk['p'])].append(pk['no'])
-    mock = dict(year=adp['year'], next=str(int(lg['season']) + 1), meta=adp.get('meta'), rows=rows, mocks=len(mk),
-                mock_adp={p: [round(sum(v) / len(v), 1), len(v)] for p, v in ma.items()})
-    print('adp', adp['year'], len(rows), 'unmatched', sum(1 for r in rows if r['p'].startswith('ffc')), 'mocks', len(mk))
+        else: pid = f"fp{x['id']}"; pinfo[pid] = dict(n=x['player'], p=x['pos'], t=x.get('team') if x.get('team') not in (None, '', 'NA') else 'FA')
+        rookies.append(dict(p=pid, ecr=float(x['ecr']), best=x.get('best'), worst=x.get('worst'), sd=x.get('sd')))
+dyn = dict(next=nxt, rounds=RR, order=order, picks=picks, tval=tval, rookies=rookies, rk_class=rk_class,
+           values_date=(vals[0].get('scrape_date') if vals else None), rk_date=(rk_rows[0].get('scrape_date') if rk_rows else None),
+           champ_done=all(o['sure'] for o in order))
+print('dynasty: picks', len(picks), 'traded', sum(1 for k in picks if k['own'] != k['orig']), 'values matched', len(pv), 'rookie class', rk_class, 'shown', len(rookies))
 
 out = dict(league=dict(id=lg['league_id'], name=lg['name'], season=lg['season'], status=lg['status'], teams=lg['total_rosters'],
             last_scored=last, cur_week=cur, reg_end=reg_end, playoff_teams=lg['settings'].get('playoff_teams'), rec=lg['scoring_settings'].get('rec'),
             lineup=[p for p in lg['roster_positions'] if p != 'BN'], fetched=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')),
-           teams=list(teams.values()), weeks=weeks, games=games, h2h=dict(h2h), tx=tx_out, draft=draft, top=topp, starts=starts, mock=mock, bracket=br, losers=lbr, players=pinfo, fun=fun)
+           teams=list(teams.values()), weeks=weeks, games=games, h2h=dict(h2h), tx=tx_out, draft=draft, top=topp, starts=starts, dyn=dyn, bracket=br, losers=lbr, players=pinfo, fun=fun)
 json.dump(out, open(os.path.join(B, 'site', 'data.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 print('ok', len(json.dumps(out)) // 1024, 'KB')
 for t in sorted(teams.values(), key=lambda t: (-t['w'], -t['pf'])):
