@@ -4,7 +4,39 @@ B = os.path.dirname(os.path.abspath(__file__)); C = os.path.join(B, 'raw', 'img'
 d = json.load(open(os.path.join(B, 'site', 'data.json')))
 users = json.load(open(os.path.join(B, 'raw', 'users.json'))); rosters = json.load(open(os.path.join(B, 'raw', 'rosters.json')))
 jobs = {('p', pid): f'https://sleepercdn.com/content/nfl/players/thumb/{pid}.jpg' for pid in d['players'] if pid.isdigit()}
-jobs.update({('p', pid): f'https://sleepercdn.com/images/team_logos/nfl/{pid.lower()}.png' for pid in d['players'] if not pid.isdigit()})
+jobs.update({('p', pid): f'https://sleepercdn.com/images/team_logos/nfl/{pid.lower()}.png' for pid in d['players'] if pid.isalpha()})  # D/ST ids are team codes
+# college prospects (not in Sleeper yet): ESPN college headshot, matched by name, then confirmed by school + position
+import re, urllib.parse
+ESPN_CACHE = os.path.join(C, 'espn_ids.json')
+espn = json.load(open(ESPN_CACHE)) if os.path.exists(ESPN_CACHE) else {}
+def toks(s): return set(re.sub(r'[^a-z ]', ' ', (s or '').lower().replace('&', ' ')).split()) - {'university', 'of', 'the', 'state'} | ({'state'} if 'state' in (s or '').lower() else set())
+ALIAS = {'cal': 'california', 'ole miss': 'ole miss', 'ucf': 'ucf', 'byu': 'byu', 'tcu': 'tcu', 'lsu': 'lsu', 'usc': 'usc'}
+def espn_get(url):
+    req = urllib.request.Request(url, headers={'User-Agent': 'league-stats-page'})
+    with urllib.request.urlopen(req, timeout=20) as r: return json.load(r)
+def espn_headshot(name, pos, college):
+    key = f'{name}|{college}'
+    if key in espn: return espn[key]
+    try:
+        q = urllib.parse.urlencode(dict(query=name, type='player', sport='football', league='college-football', limit=6))
+        items = espn_get(f'https://site.web.api.espn.com/apis/common/v3/search?{q}').get('items', [])
+    except Exception: return None
+    want = toks(ALIAS.get(college.lower(), college)); found = None
+    for it in items:
+        if it.get('displayName', '').lower().replace('.', '') != name.lower().replace('.', ''): continue
+        try: a = espn_get(f"https://site.web.api.espn.com/apis/common/v3/sports/football/college-football/athletes/{it['id']}").get('athlete', {})
+        except Exception: continue
+        t = a.get('team') or {}
+        team = toks(' '.join(filter(None, [t.get('displayName'), t.get('location'), t.get('abbreviation')])))
+        if want <= team and (a.get('position') or {}).get('abbreviation') == pos:
+            found = (a.get('headshot') or {}).get('href') or f"https://a.espncdn.com/i/headshots/college-football/players/full/{it['id']}.png"; break
+    if found: espn[key] = found  # only cache hits; misses are retried next run
+    return found
+for pid, pl in d['players'].items():
+    if pid.startswith('rk-') and pl.get('c'):
+        url = espn_headshot(pl['n'], pl['p'], pl['c'])
+        if url: jobs[('p', pid)] = url
+json.dump(espn, open(ESPN_CACHE, 'w'))
 uid = {u['user_id']: u for u in users}
 for r in rosters:
     u = uid.get(r['owner_id']) or {}

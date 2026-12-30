@@ -321,7 +321,7 @@ if not rookies and os.path.exists(man_path):
         full = [a['r'].get(si, len(s['ranks']) + 5) for si, s in enumerate(man['sources'])]
         a['avg'] = sum(full) / len(full)
     for i, a in enumerate(sorted(agg.values(), key=lambda a: (a['avg'], -len(a['r'])))):
-        pid = f"rk{i}"; pinfo[pid] = dict(n=a['n'], p=a['pos'], t='FA')
+        pid = 'rk-' + norm(a['n']).replace(' ', '-'); pinfo[pid] = dict(n=a['n'], p=a['pos'], t='FA', c=a['col'])  # stable id (image cache key)
         rookies.append(dict(p=pid, ecr=round(a['avg'], 1), best=str(min(a['r'].values())), worst=str(max(a['r'].values())), lists=len(a['r']), col=a['col']))
     rk_class = man['class']
     rk_src = [dict(name=s['name'], url=s['url'], date=s['date'], format=s['format']) for s in man['sources']]
