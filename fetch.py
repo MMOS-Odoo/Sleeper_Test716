@@ -35,6 +35,7 @@ for w in range(1, 19):
     save(f'matchups_{w}.json', get(f'/league/{L}/matchups/{w}'))
     save(f'tx_{w}.json', get(f'/league/{L}/transactions/{w}'))
 save('draft_picks.json', get(f"/draft/{lg['draft_id']}/picks"))
+save('draft.json', get(f"/draft/{lg['draft_id']}"))  # slot_to_roster_id: which team originally owned each draft slot
 save('state.json', get('/state/nfl'))
 p = os.path.join(D, 'players.json')
 if not os.path.exists(p) or time.time() - os.path.getmtime(p) > 86400:

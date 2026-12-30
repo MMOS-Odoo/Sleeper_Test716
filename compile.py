@@ -332,6 +332,47 @@ if not rookies and os.path.exists(man_path):
 dyn = dict(next=nxt, rounds=RR, order=order, picks=picks, tval=tval, rookies=rookies, rk_class=rk_class, rk_src=rk_src, nsrc=len(rk_src),
            values_date=(vals[0].get('scrape_date') if vals else None), rk_date=(rk_rows[0].get('scrape_date') if rk_rows else None),
            champ_done=all(o['sure'] for o in order))
+# ---------------- trade lab: calculator data + report cards graded on today's dynasty value ----------------
+rost = {r['roster_id']: [P(p) for p in (r.get('players') or []) if (players.get(p) or {}).get('position') in ('QB', 'RB', 'WR', 'TE')] for r in rosters}
+dft = ldx('draft.json') or {}
+slot_by_roster = {int(r): int(s) for s, r in (dft.get('slot_to_roster_id') or {}).items()}
+made = {(pk['round'], pk['draft_slot']): pk['player_id'] for pk in picks_raw} if (picks_raw := ldx('draft_picks.json', [])) else {}
+def pick_asset(season, rnd, orig):
+    if season <= lg['season']:  # already drafted: worth whoever it became
+        pid = made.get((rnd, slot_by_roster.get(orig)))
+        return dict(s=season, rd=rnd, orig=orig, v=round(pv.get(pid, 0)) if pid else 0, became=P(pid) if pid else None, tier=f"{season} round {rnd}")
+    v, tier = pick_value(season, rnd, slot_of.get(orig) if season == nxt else None)
+    return dict(s=season, rd=rnd, orig=orig, v=round(v or 0), became=None, tier=f"{season} {tier}")
+def letter(s):
+    for cut, g in ((.75, 'A+'), (.67, 'A'), (.60, 'A-'), (.55, 'B+'), (.45, 'B'), (.40, 'C+'), (.33, 'C'), (.25, 'D')):
+        if s >= cut: return g
+    return 'F'
+GP = {'A+': 4.3, 'A': 4.0, 'A-': 3.7, 'B+': 3.3, 'B': 3.0, 'C+': 2.3, 'C': 2.0, 'D': 1.0, 'F': 0.0}
+cards = []
+for x in alltx:
+    if x['type'] != 'trade': continue
+    sd = {rid: dict(r=rid, got=[], picks=[], vin=0, vout=0, st=0.0) for rid in x['roster_ids']}
+    for pid, rid in (x.get('adds') or {}).items():
+        v = round(pv.get(pid, 0)); giver = (x.get('drops') or {}).get(pid)
+        st, _ = after(rid, pid, x['leg'], left_week(rid, pid, x['status_updated']))
+        sd[rid]['got'].append(dict(p=P(pid), v=v, st=st)); sd[rid]['vin'] += v; sd[rid]['st'] += st
+        if giver in sd: sd[giver]['vout'] += v
+    for d in x.get('draft_picks') or []:
+        a = pick_asset(d['season'], d['round'], d['roster_id'])
+        if d['owner_id'] in sd: sd[d['owner_id']]['picks'].append(a); sd[d['owner_id']]['vin'] += a['v']
+        if d['previous_owner_id'] in sd: sd[d['previous_owner_id']]['vout'] += a['v']
+    for s in sd.values():
+        tot = s['vin'] + s['vout']; s['share'] = round(s['vin'] / tot, 3) if tot else 0.5
+        s['grade'] = letter(s['share']); s['st'] = round(s['st'], 1)
+        s['got'].sort(key=lambda a: -a['v']); s['picks'].sort(key=lambda a: -a['v'])
+    cards.append(dict(ts=x['status_updated'], week=x['leg'], sides=list(sd.values())))
+gpa = collections.defaultdict(list)
+for c in cards:
+    for s in c['sides']: gpa[s['r']].append(s)
+trade_gpa = {rid: dict(gpa=round(sum(GP[s['grade']] for s in ss) / len(ss), 2), n=len(ss), net=sum(s['vin'] - s['vout'] for s in ss)) for rid, ss in gpa.items()}
+tradelab = dict(pv={p: round(v) for p, v in pv.items() if p in pinfo or any(p in r for r in rost.values())}, rost=rost, cards=cards, gpa=trade_gpa)
+for p in tradelab['pv']: P(p)
+print('trade lab: cards', len(cards), 'rostered valued', sum(1 for r in rost.values() for p in r if pv.get(p)))
 print('dynasty: picks', len(picks), 'traded', sum(1 for k in picks if k['own'] != k['orig']), 'values matched', len(pv), 'rookie class', rk_class, 'shown', len(rookies))
 
 # ---------------- league history (every season in the chain, managers tracked by Sleeper user) ----------------
@@ -412,7 +453,7 @@ print('history: seasons', [s['s'] for s in hist_seasons], 'managers', len(mgr))
 out = dict(league=dict(id=lg['league_id'], name=lg['name'], season=lg['season'], status=lg['status'], teams=lg['total_rosters'],
             last_scored=last, cur_week=cur, reg_end=reg_end, playoff_teams=lg['settings'].get('playoff_teams'), rec=lg['scoring_settings'].get('rec'),
             lineup=[p for p in lg['roster_positions'] if p != 'BN'], fetched=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')),
-           teams=list(teams.values()), weeks=weeks, games=games, h2h=dict(h2h), tx=tx_out, draft=draft, top=topp, starts=starts, dyn=dyn, history=history, bracket=br, losers=lbr, players=pinfo, fun=fun)
+           teams=list(teams.values()), weeks=weeks, games=games, h2h=dict(h2h), tx=tx_out, draft=draft, top=topp, starts=starts, dyn=dyn, history=history, tradelab=tradelab, bracket=br, losers=lbr, players=pinfo, fun=fun)
 json.dump(out, open(os.path.join(B, 'site', 'data.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 print('ok', len(json.dumps(out)) // 1024, 'KB')
 for t in sorted(teams.values(), key=lambda t: (-t['w'], -t['pf'])):

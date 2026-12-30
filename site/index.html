@@ -163,6 +163,63 @@ svg [data-tip]{cursor:default}
 .dy-tops{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:flex-start;font-size:13px}
 #dy-tv td.l,#dy-pv td.l{white-space:normal}
 #hi-st th,#hi-st td,#hi-mt th,#hi-mt td{white-space:normal;padding-inline:8px}
+/* trade lab */
+:root{--gA:var(--good);--gB:#3E7CB1;--gC:#C98A12;--gF:var(--bad)}
+.tl-calc{display:grid;grid-template-columns:minmax(0,1fr) 220px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.tl-calc{grid-template-columns:1fr}}
+.tl-side{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.tl-side .hd{display:flex;gap:10px;align-items:center}
+.tl-side .hd select{flex:1}
+.tl-add{display:flex;gap:8px}.tl-add input{flex:1;font:500 15px var(--f-body);padding:8px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.tl-asset{display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--bg)}
+.tl-asset .face{width:32px;height:32px;font-size:11px}
+.tl-asset .n{font-weight:600;overflow-wrap:anywhere}.tl-asset .n small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.tl-asset .v{font:600 14px var(--f-data)}
+.tl-asset button{border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;line-height:1;padding:2px 4px}
+.tl-asset button:hover{color:var(--bad)}
+.tl-pick{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font:800 11px var(--f-display)}
+.tl-tot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--soft);padding-top:10px;color:var(--muted);font-size:13px}
+.tl-tot b{font:800 26px var(--f-display);color:var(--ink)}
+.tl-mid{position:sticky;top:70px;background:var(--ink);color:var(--bg);border-radius:12px;padding:18px 16px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.tl-mid .big{font:800 30px/1 var(--f-display);text-transform:uppercase}
+.tl-mid .sub{font-size:13px;opacity:.75}
+.tug{position:relative;height:14px;border-radius:99px;overflow:hidden;display:flex;background:var(--soft)}
+.tug span{display:block;height:100%;transition:width .35s cubic-bezier(.2,.8,.2,1)}
+.tug::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--bg);opacity:.9}
+.tl-gpa{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:4px 0 18px}
+.tc-f .nums span{max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:border-color .15s,transform .15s}
+.gp:hover,.gp.on{border-color:var(--accent);transform:translateY(-1px)}
+.gp .t{font-weight:700;font-size:13px;line-height:1.2;overflow-wrap:anywhere}.gp .t small{display:block;font-weight:500;color:var(--muted);font-size:11.5px;margin-top:2px}
+.gp .gl{margin-left:auto}
+.gbadge{--c:var(--gB);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;font:800 19px/1 var(--f-display);color:var(--c);background:color-mix(in srgb,var(--c) 13%,var(--surface));box-shadow:inset 0 0 0 2.5px var(--c)}
+.gbadge.xl{width:64px;height:64px;font-size:28px;box-shadow:inset 0 0 0 3.5px var(--c)}
+.gbadge.A{--c:var(--gA)}.gbadge.B{--c:var(--gB)}.gbadge.C{--c:var(--gC)}.gbadge.D,.gbadge.F{--c:var(--gF)}
+.tl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}
+@media (max-width:520px){.tl-cards{grid-template-columns:1fr}}
+.tc{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:transform .18s,box-shadow .18s}
+.tc:hover{transform:translateY(-3px);box-shadow:0 10px 28px -14px rgba(0,0,0,.35)}
+.tc-h{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--soft);font:600 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tc-tag{padding:3px 9px;border-radius:99px;font-size:10.5px;letter-spacing:.06em}
+.tc-tag.heist{background:color-mix(in srgb,var(--gF) 15%,transparent);color:var(--gF)}
+.tc-tag.win{background:var(--accent-soft);color:var(--accent)}
+.tc-tag.even{background:color-mix(in srgb,var(--gB) 14%,transparent);color:var(--gB)}
+.tc-b{display:grid;grid-template-columns:1fr 1fr;flex:1}
+.tc-s{padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.tc-s+.tc-s{border-left:1px solid var(--soft)}
+.tc-s.won{background:linear-gradient(180deg,color-mix(in srgb,var(--gA) 7%,transparent),transparent 70%)}
+.tc-who{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.tc-who .nm{display:flex;gap:8px;align-items:center;min-width:0;font-weight:700;font-size:14px;line-height:1.2}
+.tc-who .nm .team{overflow-wrap:anywhere}
+.tc-get{font:600 10.5px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tc-a{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13.5px}
+.tc-a .face{width:28px;height:28px;font-size:10px}.tc-a .tl-pick{width:28px;height:28px;font-size:10px}
+.tc-a .n{min-width:0;overflow-wrap:anywhere;line-height:1.25}.tc-a .n small{display:block;color:var(--muted);font-size:11.5px}
+.tc-a .v{font:600 12.5px var(--f-data);color:var(--muted)}
+.tc-none{font-size:13px;color:var(--muted)}
+.tc-f{padding:12px 16px 14px;border-top:1px solid var(--soft);display:flex;flex-direction:column;gap:6px}
+.tc-f .nums{display:flex;justify-content:space-between;font:600 12.5px var(--f-data);color:var(--muted)}
+.tc-f .nums b{color:var(--ink)}
 #hi-st td.l{min-width:110px}
 #wi-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 .vs{font:800 22px var(--f-display);color:var(--muted)}
@@ -267,6 +324,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     <button role="tab" id="tab-playoffs" aria-selected="false" aria-controls="v-playoffs">Playoffs</button>
     <button role="tab" id="tab-fun" aria-selected="false" aria-controls="v-fun">Fun</button>
     <button role="tab" id="tab-whatif" aria-selected="false" aria-controls="v-whatif">What if</button>
+    <button role="tab" id="tab-trade" aria-selected="false" aria-controls="v-trade">Trade lab</button>
     <button role="tab" id="tab-draft" aria-selected="false" aria-controls="v-draft">Next draft</button>
     <button role="tab" id="tab-trophies" aria-selected="false" aria-controls="v-trophies">Trophy room</button>
     <button role="tab" id="tab-history" aria-selected="false" aria-controls="v-history">History</button>
@@ -284,6 +342,9 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
   </div>
   <div class="links" id="links-whatif" hidden>
     <a href="#wi-player">Player what-if</a>
+  </div>
+  <div class="links" id="links-trade" hidden>
+    <a href="#tl-calc">Trade calculator</a><a href="#tl-report">Report cards</a>
   </div>
   <div class="links" id="links-draft" hidden>
     <a href="#dy-picks">Pick ownership</a><a href="#dy-rookies">Rookie rankings</a><a href="#dy-pval">Pick values</a><a href="#dy-teams">Team value</a>
@@ -508,6 +569,26 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
   </section>
  </div>
 
+ <div class="view" id="v-trade" role="tabpanel" aria-labelledby="tab-trade" hidden>
+  <section id="tl-calc">
+    <h2>Trade calculator</h2>
+    <p class="lede">Build a deal between two teams from their current rosters and picks. Values are dynasty trade values (FantasyPros consensus via DynastyProcess, 1QB), so this measures long-term worth, not just this season.</p>
+    <div class="tl-calc">
+      <div class="tl-side" id="tl-a"></div>
+      <div class="tl-mid" id="tl-mid"></div>
+      <div class="tl-side" id="tl-b"></div>
+    </div>
+  </section>
+  <section id="tl-report">
+    <div class="sh"><h2>Trade report cards</h2>
+      <div class="controls"><select id="tl-team" aria-label="Filter by team"><option value="">All teams</option></select>
+      <div class="seg" id="tl-sort" role="group" aria-label="Sort"><button aria-pressed="true" data-s="lop">Most lopsided</button><button aria-pressed="false" data-s="new">Newest</button><button aria-pressed="false" data-s="fair">Fairest</button></div></div></div>
+    <p class="lede">Every trade this season, graded by what each side's haul is worth today. Picks that were already used count as the player they became. A grade compares each side's share of the total value: an even swap is a B for both.</p>
+    <div class="tl-gpa" id="tl-gpa"></div>
+    <div class="tl-cards" id="tl-cards"></div>
+  </section>
+ </div>
+
  <div class="view" id="v-draft" role="tabpanel" aria-labelledby="tab-draft" hidden>
   <div class="panel dy-src" id="dy-src"></div>
   <section id="dy-picks">
@@ -654,7 +735,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-team]'); 
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-team]')){e.preventDefault();openTeam(+e.target.dataset.team);}});
 
 /* ---------- views / routing ---------- */
-const VIEWS=['season','playoffs','fun','whatif','draft','trophies','history'];
+const VIEWS=['season','playoffs','fun','whatif','trade','draft','trophies','history'];
 const SECS=Object.fromEntries(VIEWS.map(v=>[v,new Set($$(`#links-${v} a`).map(a=>a.getAttribute('href').slice(1)))]));
 function showView(v){ VIEWS.forEach(x=>{const on=x===v;$(`#v-${x}`).hidden=!on;$(`#links-${x}`).hidden=!on;$(`#tab-${x}`).setAttribute('aria-selected',on);}); }
 function route(){ const h=location.hash.slice(1); const v=VIEWS.includes(h)?h:(VIEWS.find(x=>SECS[x].has(h))||'season'); showView(v);
@@ -1264,6 +1345,66 @@ function renderDyTeams(){
 }
 function renderMock(){ if(dyOK){renderDySrc();renderDyPicks();renderDyRookies();renderDyPval();renderDyTeams();} else $('#dy-src').innerHTML='<b>No dynasty data yet</b><span class="note">It will be loaded at the next daily refresh.</span>'; }
 
+/* ---------- trade lab ---------- */
+const TL=D.tradelab||{pv:{},rost:{},cards:[],gpa:{}};
+const gcls=g=>g[0];
+const gpaL=x=>x>=4.15?'A+':x>=3.85?'A':x>=3.5?'A-':x>=3.15?'B+':x>=2.85?'B':x>=2.5?'B-':x>=2.15?'C+':x>=1.85?'C':x>=1.5?'C-':x>=1?'D':'F';
+const pkLbl=k=>k.slot?`${k.s} ${k.rd}.${String(k.slot).padStart(2,'0')}`:`${k.s} ${ordS(k.rd)}`;
+const tug=(a,b,ca='var(--accent)',cb='var(--bar)')=>{const t=a+b,p=t?100*a/t:50;return `<div class="tug"><span style="width:${p}%;background:${ca}"></span><span style="width:${100-p}%;background:${cb}"></span></div>`;};
+/* calculator */
+const tlState={a:{r:null,items:[]},b:{r:null,items:[]}};
+function tlAssets(rid){
+  const ps=(TL.rost[rid]||[]).map(p=>({id:'p:'+p,p,label:`${pn(p)} (${pp(p)}${pt(p)&&pt(p)!=='FA'?', '+pt(p):''})`,v:TL.pv[p]||0}));
+  const ks=(DY?DY.picks:[]).filter(k=>k.own===rid).map(k=>({id:`k:${k.s}:${k.rd}:${k.orig}`,k,label:`${pkLbl(k)} pick${k.orig!==rid?` (via ${tn(k.orig)})`:''}`,v:k.v||0}));
+  return [...ps.sort((a,b)=>b.v-a.v),...ks];
+}
+function tlSide(key){
+  const st=tlState[key],el=$(`#tl-${key}`),other=tlState[key==='a'?'b':'a'];
+  const teams=byName.filter(t=>t.id!==other.r);
+  const avail=st.r?tlAssets(st.r).filter(x=>!st.items.some(i=>i.id===x.id)):[];
+  const tot=st.items.reduce((s,i)=>s+i.v,0);
+  el.innerHTML=`<div class="hd">${st.r?tface(st.r,'lg'):''}<select aria-label="Team for side ${key.toUpperCase()}">${teams.map(t=>`<option value="${t.id}" ${t.id===st.r?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
+    <div class="tl-add"><input list="tl-dl-${key}" placeholder="Add a player or pick…" aria-label="Add asset"><datalist id="tl-dl-${key}">${avail.map(x=>`<option value="${esc(x.label)}">${num(x.v)}</option>`).join('')}</datalist><button class="x" type="button">Add</button></div>
+    <div class="list" style="gap:6px">${st.items.length?st.items.map((i,n)=>`<div class="tl-asset">${i.p?face(i.p):`<span class="tl-pick">${i.k.rd}${i.k.slot?'.'+String(i.k.slot).padStart(2,'0'):'R'}</span>`}<span class="n">${esc(i.p?pn(i.p):pkLbl(i.k)+' pick')}<small>${esc(i.p?`${pp(i.p)} · ${pt(i.p)}`:i.k.orig!==st.r?`via ${tn(i.k.orig)} · ${i.k.tier}`:i.k.tier)}</small></span><span class="v">${num(i.v)}</span><button type="button" data-rm="${n}" aria-label="Remove">×</button></div>`).join(''):'<p class="note">Nothing added yet.</p>'}</div>
+    <div class="tl-tot"><span>${esc(tn(st.r))} sends</span><b>${num(tot)}</b></div>`;
+  const sel=el.querySelector('select');sel.onchange=()=>{st.r=+sel.value;st.items=[];renderCalc();};
+  const inp=el.querySelector('input'),add=()=>{const x=avail.find(a=>a.label===inp.value);if(x){st.items.push(x);renderCalc();setTimeout(()=>$(`#tl-${key} input`).focus(),0);}};
+  inp.addEventListener('change',add);el.querySelector('.tl-add button').onclick=add;inp.addEventListener('keydown',e=>{if(e.key==='Enter')add();});
+  el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{st.items.splice(+b.dataset.rm,1);renderCalc();});
+}
+function renderCalc(){
+  if(!tlState.a.r){tlState.a.r=me?+me:ranked[0].id;}
+  if(!tlState.b.r||tlState.b.r===tlState.a.r){tlState.b.r=ranked.find(t=>t.id!==tlState.a.r).id;}
+  tlSide('a');tlSide('b');
+  const A=tlState.a.items.reduce((s,i)=>s+i.v,0),B=tlState.b.items.reduce((s,i)=>s+i.v,0),t=A+B;
+  let big,sub;
+  if(!t){big='Add assets';sub='Pick players or picks on both sides to compare the deal.';}
+  else{const d=Math.abs(A-B),p=d/t;
+    if(p<=0.05){big='Fair deal';sub=`Within ${Math.round(p*100)}% of even (${num(d)} apart).`;}
+    else{const win=A<B?tlState.a.r:tlState.b.r;big=`${esc(tn(win))} wins`;sub=`Gets ${num(d)} more value: ${Math.round(100*Math.max(A,B)/t)}% of the total.${p>0.25?' Lopsided.':''}`;}}
+  $('#tl-mid').innerHTML=`<div class="sub" style="text-transform:uppercase;letter-spacing:.08em;font-size:11px">Verdict</div><div class="big">${big}</div>${tug(B,A,'var(--accent)','#9DAFA3')}<div class="sub" style="display:flex;justify-content:space-between"><span>${esc(tn(tlState.a.r))} gets ${num(B)}</span><span>${esc(tn(tlState.b.r))} gets ${num(A)}</span></div><div class="sub">${sub}</div>`;
+}
+/* report cards */
+let tlSort='lop',tlTeam='';
+const tlTeamSel=$('#tl-team');fillSel(tlTeamSel);tlTeamSel.value='';
+tlTeamSel.onchange=()=>{tlTeam=tlTeamSel.value;renderCards();};
+$$('#tl-sort button').forEach(b=>b.onclick=()=>{tlSort=b.dataset.s;$$('#tl-sort button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderCards();});
+function renderCards(){
+  $('#tl-gpa').innerHTML=Object.entries(TL.gpa).sort((a,b)=>b[1].gpa-a[1].gpa).map(([rid,g])=>`<div class="gp ${String(rid)===tlTeam?'on':''}" data-gp="${rid}" role="button" tabindex="0">${tface(+rid)}<span class="t">${esc(tn(+rid))}<small>${g.n} trade${g.n>1?'s':''} · ${g.net>=0?'+':''}${num(g.net)}</small></span><span class="gl gbadge ${gcls(gpaL(g.gpa))}" data-tip="${esc(`Trade GPA ${g.gpa.toFixed(2)}`)}">${gpaL(g.gpa)}</span></div>`).join('');
+  $$('#tl-gpa .gp').forEach(el=>{const go=()=>{tlTeam=tlTeam===el.dataset.gp?'':el.dataset.gp;tlTeamSel.value=tlTeam;renderCards();};el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});
+  const lop=c=>Math.max(...c.sides.map(s=>s.share));
+  let cs=TL.cards.filter(c=>!tlTeam||c.sides.some(s=>String(s.r)===tlTeam));
+  cs=cs.slice().sort(tlSort==='new'?(a,b)=>b.ts-a.ts:tlSort==='fair'?(a,b)=>lop(a)-lop(b):(a,b)=>lop(b)-lop(a));
+  const asset=a=>`<div class="tc-a">${face(a.p)}<span class="n">${esc(pn(a.p))}<small>${esc(pp(a.p))}${a.st?` · ${f1(a.st)} pts started for them`:''}</small></span><span class="v">${num(a.v)}</span></div>`;
+  const pick=k=>`<div class="tc-a"><span class="tl-pick">R${k.rd}</span><span class="n">${esc(k.tier)}${k.orig?` <small>${k.became?`became ${esc(pn(k.became))}`:`${esc(tn(k.orig))}'s pick`}</small>`:''}</span><span class="v">${num(k.v)}</span></div>`;
+  $('#tl-cards').innerHTML=cs.length?cs.map(c=>{const sides=c.sides.slice(0,3),top=Math.max(...sides.map(s=>s.share)),tot=sides.reduce((x,s)=>x+s.vin,0);
+    const tag=top>=0.75?['heist','Heist']:top>0.55?['win','Clear winner']:['even','Even swap'];
+    return `<article class="tc"><div class="tc-h"><span>Week ${c.week} · ${new Date(c.ts).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><span class="tc-tag ${tag[0]}">${tag[1]}</span></div>
+      <div class="tc-b" style="grid-template-columns:repeat(${sides.length},1fr)">${sides.map(s=>`<div class="tc-s ${s.share===top&&top>0.55?'won':''}"><div class="tc-who"><span class="nm">${tface(s.r)}${teamLink(s.r)}</span><span class="gbadge xl ${gcls(s.grade)}" data-tip="${esc(`${Math.round(s.share*100)}% of the value`)}">${s.grade}</span></div><div class="tc-get">Received</div>${s.got.map(asset).join('')}${s.picks.map(pick).join('')}${!s.got.length&&!s.picks.length?'<div class="tc-none">Nothing of value</div>':''}</div>`).join('')}</div>
+      <div class="tc-f">${sides.length===2?tug(sides[0].vin,sides[1].vin,'var(--accent)','var(--bar)'):''}<div class="nums">${sides.map(s=>`<span><b>${num(s.vin)}</b> ${esc(tn(s.r))}</span>`).join('')}</div></div></article>`;}).join(''):'<p class="note">No trades for this team.</p>';
+}
+function renderTradeLab(){ renderCalc(); renderCards(); }
+
 /* ---------- league history ---------- */
 const HI=D.history||{seasons:[],mgr:{},h2h:{},hi:[],lo:[],blow:[],close:[]}, HM=HI.mgr;
 const mname=k=>{const e=HM[k];if(!e) return '—';return e.rid&&T[e.rid]?teamLink(e.rid):`<span class="team">${esc(e.team)}</span>`;};
@@ -1303,7 +1444,7 @@ function renderRivals(){
 
 function renderAll(){
   renderTiles();renderStand();renderRace();renderLuck();renderWeekly();renderLineups();renderH2H();renderMoves();renderTrades();renderDraft();renderPlayoffs();
-  renderAwards();renderFight();renderSwap();renderChaos();renderRegrets();renderMonsters();renderDuds();renderPotato();renderNicks();renderWhatIf();renderMock();renderTrophies();renderHistory();
+  renderAwards();renderFight();renderSwap();renderChaos();renderRegrets();renderMonsters();renderDuds();renderPotato();renderNicks();renderWhatIf();renderMock();renderTrophies();renderHistory();renderTradeLab();
 }
 wiFillPlayers(); renderAll(); route();
 try{ const r=await fetch('img.json',{cache:'no-cache'}); if(r.ok){ IMG=await r.json(); renderAll(); } }catch(e){ /* images are optional */ }
