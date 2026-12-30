@@ -162,6 +162,8 @@ svg [data-tip]{cursor:default}
 .dy-bar span{display:block;height:100%}
 .dy-tops{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:flex-start;font-size:13px}
 #dy-tv td.l,#dy-pv td.l{white-space:normal}
+#hi-st th,#hi-st td,#hi-mt th,#hi-mt td{white-space:normal;padding-inline:8px}
+#hi-st td.l{min-width:110px}
 #wi-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 .vs{font:800 22px var(--f-display);color:var(--muted)}
 .verdict{font:800 clamp(22px,3.4vw,30px)/1.1 var(--f-display);text-transform:uppercase;text-wrap:balance}
@@ -267,6 +269,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     <button role="tab" id="tab-whatif" aria-selected="false" aria-controls="v-whatif">What if</button>
     <button role="tab" id="tab-draft" aria-selected="false" aria-controls="v-draft">Next draft</button>
     <button role="tab" id="tab-trophies" aria-selected="false" aria-controls="v-trophies">Trophy room</button>
+    <button role="tab" id="tab-history" aria-selected="false" aria-controls="v-history">History</button>
   </div>
   <div class="links" id="links-season">
     <a href="#standings">Standings</a><a href="#race">Race</a><a href="#luck">Luck</a><a href="#weekly">Weekly</a><a href="#lineups">Lineups</a>
@@ -284,6 +287,9 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
   </div>
   <div class="links" id="links-draft" hidden>
     <a href="#dy-picks">Pick ownership</a><a href="#dy-rookies">Rookie rankings</a><a href="#dy-pval">Pick values</a><a href="#dy-teams">Team value</a>
+  </div>
+  <div class="links" id="links-history" hidden>
+    <a href="#hi-seasons">Season by season</a><a href="#hi-mgr">All-time managers</a><a href="#hi-h2h">Rivalries</a><a href="#hi-records">Record book</a>
   </div>
   <div class="links" id="links-trophies" hidden>
     <a href="#tr-fame">Hall of fame</a><a href="#tr-shame">Hall of shame</a>
@@ -539,6 +545,34 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
   </section>
  </div>
 
+ <div class="view" id="v-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+  <section id="hi-seasons">
+    <h2>Season by season</h2>
+    <p class="lede" id="hi-lede"></p>
+    <div class="scroll"><table id="hi-st"></table></div>
+  </section>
+  <section id="hi-mgr">
+    <h2>All-time managers</h2>
+    <p class="lede">Every manager across every season, tracked by Sleeper account, so records follow the person even if the team name changes. Records are regular season; playoff record counts winners-bracket games except the 5th-place game. Click a column heading to sort.</p>
+    <div class="scroll"><table id="hi-mt"></table></div>
+  </section>
+  <section id="hi-h2h">
+    <div class="sh"><h2>Rivalries</h2><div class="controls"><select id="hi-who" aria-label="Manager"></select></div></div>
+    <p class="lede">All-time regular-season record against every other manager.</p>
+    <div class="panel"><div class="list" id="hi-riv"></div></div>
+  </section>
+  <section id="hi-records">
+    <h2>Record book</h2>
+    <p class="lede">Every week of every season, playoffs included (marked).</p>
+    <div class="grid2">
+      <div class="panel"><h3>Highest scores</h3><div class="list" id="hi-hi"></div></div>
+      <div class="panel"><h3>Lowest scores</h3><div class="list" id="hi-lo"></div></div>
+      <div class="panel"><h3>Biggest blowouts</h3><div class="list" id="hi-blow"></div></div>
+      <div class="panel"><h3>Closest games</h3><div class="list" id="hi-close"></div></div>
+    </div>
+  </section>
+ </div>
+
   <footer id="foot"></footer>
 </main>
 
@@ -620,7 +654,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-team]'); 
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-team]')){e.preventDefault();openTeam(+e.target.dataset.team);}});
 
 /* ---------- views / routing ---------- */
-const VIEWS=['season','playoffs','fun','whatif','draft','trophies'];
+const VIEWS=['season','playoffs','fun','whatif','draft','trophies','history'];
 const SECS=Object.fromEntries(VIEWS.map(v=>[v,new Set($$(`#links-${v} a`).map(a=>a.getAttribute('href').slice(1)))]));
 function showView(v){ VIEWS.forEach(x=>{const on=x===v;$(`#v-${x}`).hidden=!on;$(`#links-${x}`).hidden=!on;$(`#tab-${x}`).setAttribute('aria-selected',on);}); }
 function route(){ const h=location.hash.slice(1); const v=VIEWS.includes(h)?h:(VIEWS.find(x=>SECS[x].has(h))||'season'); showView(v);
@@ -1230,9 +1264,46 @@ function renderDyTeams(){
 }
 function renderMock(){ if(dyOK){renderDySrc();renderDyPicks();renderDyRookies();renderDyPval();renderDyTeams();} else $('#dy-src').innerHTML='<b>No dynasty data yet</b><span class="note">It will be loaded at the next daily refresh.</span>'; }
 
+/* ---------- league history ---------- */
+const HI=D.history||{seasons:[],mgr:{},h2h:{},hi:[],lo:[],blow:[],close:[]}, HM=HI.mgr;
+const mname=k=>{const e=HM[k];if(!e) return '—';return e.rid&&T[e.rid]?teamLink(e.rid):`<span class="team">${esc(e.team)}</span>`;};
+const mplain=k=>HM[k]?HM[k].team:'—';
+const mwho=k=>HM[k]&&HM[k].name!==HM[k].team?` <span class="note">${esc(HM[k].name)}</span>`:'';
+const rec3=(w,l,t)=>`${w}-${l}${t?'-'+t:''}`, pct=(w,l,t)=>(w+l+t)?((w+t/2)/(w+l+t)):0;
+let hiSort={k:'titles',dir:-1};
+const hiWho=$('#hi-who');
+const hiKeys=Object.keys(HM).sort((a,b)=>HM[a].team.localeCompare(HM[b].team));
+hiWho.innerHTML=hiKeys.map(k=>`<option value="${esc(k)}">${esc(HM[k].team)}${HM[k].name!==HM[k].team?` (${esc(HM[k].name)})`:''}</option>`).join('');
+hiWho.onchange=()=>renderRivals();
+function renderHistory(){
+  const ss=HI.seasons, n=ss.length;
+  $('#hi-lede').textContent=n<=1?`History starts with ${ss[0]?ss[0].s:L.season}, the league's first season on Sleeper. Each new season is added automatically when the league renews.`:`${n} seasons, ${ss[0].s}–${ss[n-1].s}. New seasons are added automatically when the league renews.`;
+  $('#hi-st').innerHTML=`<thead><tr><th class="l">Season</th><th class="l">Champion</th><th class="l">Runner-up</th><th class="l">Best regular season</th><th class="l">Most points</th><th class="l">Toilet Bowl</th></tr></thead><tbody>`+
+    ss.slice().reverse().map(s=>`<tr><td class="l"><b>${esc(s.s)}</b></td><td class="l">${s.champ?`🏆 ${mname(s.champ)}`:s.finalists&&s.finalists.length===2?`<span class="note">In progress: ${s.finalists.map(k=>esc(mplain(k))).join(' vs ')}</span>`:'<span class="note">In progress</span>'}</td><td class="l">${s.ru?mname(s.ru):'—'}</td><td class="l">${s.reg1?`${mname(s.reg1)} <span class="note">${esc(s.reg1_rec)}</span>`:'—'}</td><td class="l">${s.pts?`${mname(s.pts)} <span class="note">${f1(s.pts_v)}</span>`:'—'}</td><td class="l">${s.toilet?`🚽 ${mname(s.toilet)}`:'<span class="note">In progress</span>'}</td></tr>`).join('')+'</tbody>';
+  const cols=[['team','Manager','l'],['seasons','Seasons'],['rec','Record'],['pct','Win %'],['ppg','Pts per game'],['po','Playoffs'],['prec','Playoff record'],['finals','Finals'],['titles','Titles'],['toilets','Toilet Bowls']];
+  const key={team:e=>e.team.toLowerCase(),seasons:e=>e.seasons.length,rec:e=>e.w,pct:e=>pct(e.w,e.l,e.t),ppg:e=>e.pf/Math.max(1,e.w+e.l+e.t),po:e=>e.po,prec:e=>e.pw,finals:e=>e.finals,titles:e=>e.titles*1000+pct(e.w,e.l,e.t),toilets:e=>e.toilets}[hiSort.k];
+  const rows=Object.entries(HM).sort((a,b)=>{const x=key(a[1]),y=key(b[1]);return (x<y?-1:x>y?1:0)*hiSort.dir||pct(b[1].w,b[1].l,b[1].t)-pct(a[1].w,a[1].l,a[1].t);});
+  $('#hi-mt').innerHTML=`<thead><tr>${cols.map(([k,h,c])=>`<th class="sortable ${c||''} ${hiSort.k===k?'sorted':''}" data-k="${k}" tabindex="0">${h}</th>`).join('')}</tr></thead><tbody>`+
+    rows.map(([k,e])=>`<tr class="${e.rid&&isMe(e.rid)?'me':''}"><td class="l">${mname(k)}${mwho(k)}</td><td data-tip="${esc(e.seasons.join(', '))}">${e.seasons.length}</td><td>${rec3(e.w,e.l,e.t)}</td><td>${(pct(e.w,e.l,e.t)*100).toFixed(1)}%</td><td>${f1(e.pf/Math.max(1,e.w+e.l+e.t))}</td><td>${e.po}</td><td>${e.pw}-${e.pl}</td><td>${e.finals}</td><td>${e.titles?'🏆'.repeat(Math.min(e.titles,5)):'0'}</td><td>${e.toilets?'🚽'.repeat(Math.min(e.toilets,5)):'0'}</td></tr>`).join('')+'</tbody>';
+  $$('#hi-mt th[data-k]').forEach(th=>{const go=()=>{const k=th.dataset.k;hiSort=hiSort.k===k?{k,dir:-hiSort.dir}:{k,dir:k==='team'?1:-1};renderHistory();};th.onclick=go;th.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});
+  if(!hiWho.value||!HM[hiWho.value]){const mine=me&&Object.keys(HM).find(k=>String(HM[k].rid)===String(me));hiWho.value=mine||hiKeys[0];}
+  renderRivals();
+  const sw=r=>`${esc(r.s)} wk ${r.w}${r.po?' · playoffs':''}`;
+  $('#hi-hi').innerHTML=HI.hi.map(r=>`<div class="row"><span class="t">${mname(r.m)}</span><span class="v">${f2(r.pts)}</span><span class="d">${sw(r)}</span></div>`).join('');
+  $('#hi-lo').innerHTML=HI.lo.map(r=>`<div class="row"><span class="t">${mname(r.m)}</span><span class="v">${f2(r.pts)}</span><span class="d">${sw(r)}</span></div>`).join('');
+  const gm=r=>{const aw=r.pa>=r.pb;const [wk,lk,ws,ls]=aw?[r.a,r.b,r.pa,r.pb]:[r.b,r.a,r.pb,r.pa];return `<div class="row"><span class="t">${mname(wk)} <span class="note">beat</span> ${mname(lk)}</span><span class="v">${f2(r.d)}</span><span class="d">${f2(ws)}–${f2(ls)} · ${sw(r)}</span></div>`;};
+  $('#hi-blow').innerHTML=HI.blow.map(gm).join('');
+  $('#hi-close').innerHTML=HI.close.map(gm).join('');
+}
+function renderRivals(){
+  const k=hiWho.value; if(!k) return;
+  const opp=Object.entries(HI.h2h).filter(([p])=>p.split('|')[0]===k).map(([p,r])=>({o:p.split('|')[1],w:r[0],l:r[1],t:r[2]})).sort((a,b)=>(b.w-b.l)-(a.w-a.l)||b.w-a.w);
+  $('#hi-riv').innerHTML=opp.length?opp.map(x=>`<div class="row"><span class="t">vs ${mname(x.o)}${mwho(x.o)}</span><span class="v ${x.w>x.l?'pos':x.w<x.l?'neg':''}">${rec3(x.w,x.l,x.t)}</span></div>`).join(''):'<p class="note">No games yet.</p>';
+}
+
 function renderAll(){
   renderTiles();renderStand();renderRace();renderLuck();renderWeekly();renderLineups();renderH2H();renderMoves();renderTrades();renderDraft();renderPlayoffs();
-  renderAwards();renderFight();renderSwap();renderChaos();renderRegrets();renderMonsters();renderDuds();renderPotato();renderNicks();renderWhatIf();renderMock();renderTrophies();
+  renderAwards();renderFight();renderSwap();renderChaos();renderRegrets();renderMonsters();renderDuds();renderPotato();renderNicks();renderWhatIf();renderMock();renderTrophies();renderHistory();
 }
 wiFillPlayers(); renderAll(); route();
 try{ const r=await fetch('img.json',{cache:'no-cache'}); if(r.ok){ IMG=await r.json(); renderAll(); } }catch(e){ /* images are optional */ }

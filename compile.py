@@ -258,6 +258,10 @@ order = [dict(slot=i + 1, r=rid, why=f"#{stand.index(rid) + 1} in regular season
 po = sorted(stand[:npo], key=lambda r: -place.get(r, npo))
 ordn = {1: 'champion', 2: 'runner-up', 3: '3rd place', 4: '4th place', 5: '5th place', 6: '6th place'}
 order += [dict(slot=len(order) + i + 1, r=rid, why=('' if decided.get(rid) else 'projected ') + ordn.get(place.get(rid), 'playoffs'), sure=bool(decided.get(rid))) for i, rid in enumerate(po)]
+upd = ldx('upcoming_draft.json')  # renewed league's rookie draft: use its real order once the commissioner sets it
+s2r = (upd or {}).get('slot_to_roster_id') or {}
+if upd and upd.get('season') == nxt and len(s2r) == NT:
+    order = [dict(slot=int(s), r=int(r), why='set in Sleeper', sure=True) for s, r in sorted(s2r.items(), key=lambda kv: int(kv[0]))]
 slot_of = {o['r']: o['slot'] for o in order}
 # pick values (1QB) from DynastyProcess
 vals = ldx('dp_values.json', [])
@@ -330,10 +334,85 @@ dyn = dict(next=nxt, rounds=RR, order=order, picks=picks, tval=tval, rookies=roo
            champ_done=all(o['sure'] for o in order))
 print('dynasty: picks', len(picks), 'traded', sum(1 for k in picks if k['own'] != k['orig']), 'values matched', len(pv), 'rookie class', rk_class, 'shown', len(rookies))
 
+# ---------------- league history (every season in the chain, managers tracked by Sleeper user) ----------------
+def season_pack(path, l, wk_last, wb, lb):
+    rd = lambda n: json.load(open(os.path.join(path, n)))
+    us = {u['user_id']: u for u in rd('users.json')}
+    rmap = {}
+    for r in rd('rosters.json'):
+        u = us.get(r['owner_id']) or {}
+        rmap[r['roster_id']] = dict(k=r['owner_id'] or f"r{r['roster_id']}", name=u.get('display_name') or f"Team {r['roster_id']}",
+                                    team=(u.get('metadata') or {}).get('team_name') or u.get('display_name') or f"Team {r['roster_id']}")
+    ps = l['settings'].get('playoff_week_start') or 15
+    gms = []
+    for w in range(1, wk_last + 1):
+        f = os.path.join(path, f'matchups_{w}.json')
+        if not os.path.exists(f): continue
+        by = collections.defaultdict(list)
+        for x in json.load(open(f)):
+            if x.get('matchup_id') is not None: by[x['matchup_id']].append(x)
+        for pair in by.values():
+            if len(pair) == 2 and (pair[0].get('points') or pair[1].get('points')):
+                gms.append(dict(w=w, a=pair[0]['roster_id'], b=pair[1]['roster_id'], pa=round(pair[0]['points'] or 0, 2), pb=round(pair[1]['points'] or 0, 2), po=w >= ps))
+    return dict(season=l['season'], rmap=rmap, games=gms, wb=wb, lb=lb, ps=ps)
+packs = []
+for c in ldx('chain.json', []):
+    hp = os.path.join(R, 'hist', c['season'])
+    if c.get('display'): packs.append(season_pack(R, lg, last, br, lbr))
+    elif os.path.isdir(hp):
+        hl = json.load(open(os.path.join(hp, 'league.json')))
+        packs.append(season_pack(hp, hl, hl['settings'].get('last_scored_leg') or 18, json.load(open(os.path.join(hp, 'winners_bracket.json'))), json.load(open(os.path.join(hp, 'losers_bracket.json')))))
+if not packs: packs.append(season_pack(R, lg, last, br, lbr))
+mgr, h2h_all, hist_seasons = {}, collections.defaultdict(lambda: [0, 0, 0]), []
+rec_hi, rec_blow = [], []
+cur_owner = {r['owner_id']: r['roster_id'] for r in rosters if r.get('owner_id')}
+for pk in packs:
+    rm = pk['rmap']; K = lambda rid: rm[rid]['k']
+    for rid, m in rm.items():
+        e = mgr.setdefault(m['k'], dict(name=m['name'], team=m['team'], seasons=[], w=0, l=0, t=0, pf=0.0, pa=0.0, pw=0, pl=0, titles=0, finals=0, po=0, toilets=0, best=None))
+        e['name'], e['team'] = m['name'], m['team']  # newest season wins (packs are oldest first)
+        e['seasons'].append(pk['season'])
+    st = {rid: [0, 0, 0, 0.0] for rid in rm}
+    for g in pk['games']:
+        a, b = K(g['a']), K(g['b'])
+        for rid, s in ((g['a'], g['pa']), (g['b'], g['pb'])): rec_hi.append(dict(s=pk['season'], w=g['w'], m=K(rid), pts=s, po=g['po']))
+        rec_blow.append(dict(s=pk['season'], w=g['w'], a=a, b=b, pa=g['pa'], pb=g['pb'], po=g['po'], d=round(abs(g['pa'] - g['pb']), 2)))
+        if g['po']: continue
+        mgr[a]['pf'] += g['pa']; mgr[a]['pa'] += g['pb']; mgr[b]['pf'] += g['pb']; mgr[b]['pa'] += g['pa']
+        st[g['a']][3] += g['pa']; st[g['b']][3] += g['pb']
+        i = 0 if g['pa'] > g['pb'] else 1 if g['pa'] < g['pb'] else 2
+        for x, y, j in ((a, b, i), (b, a, {0: 1, 1: 0, 2: 2}[i])):
+            mgr[x][('w', 'l', 't')[j]] += 1; h2h_all[f'{x}|{y}'][j] += 1
+        st[g['a']][i] += 1; st[g['b']][{0: 1, 1: 0, 2: 2}[i]] += 1
+    for b in pk['wb']:
+        if b.get('w') and b.get('p') != 5: mgr[K(b['w'])]['pw'] += 1; mgr[K(b['l'])]['pl'] += 1
+    for rid in {t for b in pk['wb'] for t in (b.get('t1'), b.get('t2')) if isinstance(t, int)}: mgr[K(rid)]['po'] += 1
+    fin = {b['p']: b for b in pk['wb'] if b.get('p')}
+    champ = fin.get(1, {}).get('w'); ru = fin.get(1, {}).get('l'); third = fin.get(3, {}).get('w')
+    tb = next((b.get('w') for b in pk['lb'] if b.get('p') == 1), None)
+    if champ: mgr[K(champ)]['titles'] += 1
+    for rid in (champ, ru):
+        if rid: mgr[K(rid)]['finals'] += 1
+    if tb: mgr[K(tb)]['toilets'] += 1
+    for p_, rid in ((1, champ), (2, ru), (3, third)):
+        if rid and (mgr[K(rid)]['best'] is None or p_ < mgr[K(rid)]['best']): mgr[K(rid)]['best'] = p_
+    reg1 = max(st, key=lambda r: (st[r][0] + st[r][2] / 2, st[r][3])) if st else None
+    ptl = max(st, key=lambda r: st[r][3]) if st else None
+    hist_seasons.append(dict(s=pk['season'], champ=K(champ) if champ else None, ru=K(ru) if ru else None, third=K(third) if third else None,
+        toilet=K(tb) if tb else None, reg1=K(reg1) if reg1 else None, reg1_rec=f"{st[reg1][0]}-{st[reg1][1]}" + (f"-{st[reg1][2]}" if st[reg1][2] else '') if reg1 else '',
+        pts=K(ptl) if ptl else None, pts_v=round(st[ptl][3], 2) if ptl else 0,
+        finalists=[K(r) for r in (fin.get(1, {}).get('t1'), fin.get(1, {}).get('t2')) if isinstance(r, int)]))
+for k, e in mgr.items():
+    e['pf'] = round(e['pf'], 2); e['pa'] = round(e['pa'], 2); e['rid'] = cur_owner.get(k)
+history = dict(seasons=hist_seasons, mgr=mgr, h2h=dict(h2h_all),
+    hi=sorted(rec_hi, key=lambda r: -r['pts'])[:10], lo=sorted([r for r in rec_hi if r['pts'] > 0], key=lambda r: r['pts'])[:10],
+    blow=sorted(rec_blow, key=lambda r: -r['d'])[:10], close=sorted(rec_blow, key=lambda r: r['d'])[:10])
+print('history: seasons', [s['s'] for s in hist_seasons], 'managers', len(mgr))
+
 out = dict(league=dict(id=lg['league_id'], name=lg['name'], season=lg['season'], status=lg['status'], teams=lg['total_rosters'],
             last_scored=last, cur_week=cur, reg_end=reg_end, playoff_teams=lg['settings'].get('playoff_teams'), rec=lg['scoring_settings'].get('rec'),
             lineup=[p for p in lg['roster_positions'] if p != 'BN'], fetched=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')),
-           teams=list(teams.values()), weeks=weeks, games=games, h2h=dict(h2h), tx=tx_out, draft=draft, top=topp, starts=starts, dyn=dyn, bracket=br, losers=lbr, players=pinfo, fun=fun)
+           teams=list(teams.values()), weeks=weeks, games=games, h2h=dict(h2h), tx=tx_out, draft=draft, top=topp, starts=starts, dyn=dyn, history=history, bracket=br, losers=lbr, players=pinfo, fun=fun)
 json.dump(out, open(os.path.join(B, 'site', 'data.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 print('ok', len(json.dumps(out)) // 1024, 'KB')
 for t in sorted(teams.values(), key=lambda t: (-t['w'], -t['pf'])):
