@@ -229,10 +229,44 @@ tops = {r: [[P(p), round(v[0], 1), v[1]] for p, v in sorted(d.items(), key=lambd
 fun = dict(tops=tops, opt=opt_rows, blunders=blunders[:25], perfs=perfs[:40], benched=[p for p in perfs if not p['started']][:15], duds=duds[:20],
            potato=potato, pairs=[dict(ids=list(k), n=n) for k, n in pairs.most_common()], nicks=nicks)
 
+# ---------------- upcoming draft (public ADP + league mocks) ----------------
+import re, unicodedata
+def norm(n):
+    n = unicodedata.normalize('NFKD', n).encode('ascii', 'ignore').decode().lower()
+    n = re.sub(r"[^a-z ]", '', n.replace('-', ' '))
+    return ' '.join(w for w in n.split() if w not in ('jr', 'sr', 'ii', 'iii', 'iv', 'v'))
+idx = {}
+for pid, pl in players.items():
+    if not pid.isdigit() or pl.get('position') not in ('QB', 'RB', 'WR', 'TE', 'K'): continue
+    nm = pl.get('full_name') or f"{pl.get('first_name', '')} {pl.get('last_name', '')}"
+    k = (norm(nm), pl['position'])
+    if k not in idx or (pl.get('team') and not players[idx[k]].get('team')): idx[k] = pid
+mock = None
+try: adp = ld('adp.json')
+except FileNotFoundError: adp = None
+if adp:
+    rows = []
+    for x in adp['players']:
+        pos = {'PK': 'K'}.get(x['position'], x['position'])
+        if pos == 'DEF': pid = x['team']
+        else: pid = idx.get((norm(x['name']), pos))
+        if pid: P(pid)
+        else:
+            pid = f"ffc{x['player_id']}"; pinfo[pid] = dict(n=x['name'], p=pos, t=x.get('team') or 'FA')
+        rows.append(dict(p=pid, adp=x['adp'], hi=x.get('high'), lo=x.get('low'), sd=x.get('stdev'), bye=x.get('bye'), n=x.get('times_drafted')))
+    try: mk = ld('mocks.json')
+    except FileNotFoundError: mk = []
+    ma = collections.defaultdict(list)
+    for m in mk:
+        for pk in m['picks']: ma[P(pk['p'])].append(pk['no'])
+    mock = dict(year=adp['year'], next=str(int(lg['season']) + 1), meta=adp.get('meta'), rows=rows, mocks=len(mk),
+                mock_adp={p: [round(sum(v) / len(v), 1), len(v)] for p, v in ma.items()})
+    print('adp', adp['year'], len(rows), 'unmatched', sum(1 for r in rows if r['p'].startswith('ffc')), 'mocks', len(mk))
+
 out = dict(league=dict(id=lg['league_id'], name=lg['name'], season=lg['season'], status=lg['status'], teams=lg['total_rosters'],
             last_scored=last, cur_week=cur, reg_end=reg_end, playoff_teams=lg['settings'].get('playoff_teams'), rec=lg['scoring_settings'].get('rec'),
             lineup=[p for p in lg['roster_positions'] if p != 'BN'], fetched=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')),
-           teams=list(teams.values()), weeks=weeks, games=games, h2h=dict(h2h), tx=tx_out, draft=draft, top=topp, starts=starts, bracket=br, losers=lbr, players=pinfo, fun=fun)
+           teams=list(teams.values()), weeks=weeks, games=games, h2h=dict(h2h), tx=tx_out, draft=draft, top=topp, starts=starts, mock=mock, bracket=br, losers=lbr, players=pinfo, fun=fun)
 json.dump(out, open(os.path.join(B, 'site', 'data.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 print('ok', len(json.dumps(out)) // 1024, 'KB')
 for t in sorted(teams.values(), key=lambda t: (-t['w'], -t['pf'])):
